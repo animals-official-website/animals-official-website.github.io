@@ -419,3 +419,56 @@ body { isolation: isolate; background: #090b0e; }
 @media (prefers-reduced-motion: reduce) {
   .logo-trace { display: none; }
 }
+
+.about-copy-size { display: none; }
+@media (min-width: 561px) {
+  .about { grid-template-rows: auto minmax(0, 1fr); row-gap: 0; }
+  .about-copy-size { display: block; visibility: hidden; grid-area: 1 / 2; }
+  .about-content { grid-area: 1 / 2 / 3; align-self: start; }
+}
+.about-copy p { margin: 0; }
+.about-copy > p + p { margin-top: clamp(15px, 2.1vw, 28px); }
+.about-copy .about-statement { font-weight: 750; color: #f4f2ec; }
+.about-leds {
+  display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px;
+  width: min(210px, 70%); margin-block: clamp(24px, 4vw, 48px) 14px;
+}
+.about-leds span {
+  height: 2px; background: var(--led); border-radius: 1px;
+  box-shadow: 0 0 7px color-mix(in srgb, var(--led), transparent 65%);
+}
+.about-copy .about-motto {
+  color: #f4f2ec; font-size: clamp(28px, 4.5vw, 62px); line-height: .99; letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.about-motto strong { font-weight: 900; }
+.about-copy .about-translation { font-size: .72em; line-height: 1.55; color: var(--muted); margin-top: 12px; }
+
+@keyframes about-rise {
+  from { opacity: .04; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes about-confirm {
+  0% { opacity: .05; transform: translateY(9px); text-shadow: none; }
+  60% { opacity: 1; transform: translateY(0); text-shadow: 0 0 12px #e7dcb665; }
+  100% { opacity: 1; transform: translateY(0); text-shadow: none; }
+}
+@keyframes about-light {
+  from { opacity: .07; box-shadow: none; }
+  to { opacity: 1; box-shadow: 0 0 7px color-mix(in srgb, var(--led), transparent 65%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .about.arrived .about-copy > p { animation: about-rise .55s cubic-bezier(.2,.65,.3,1) both; }
+  .about.arrived .about-copy > p:nth-child(2) { animation-delay: .10s; }
+  .about.arrived .about-copy > p:nth-child(3) { animation-delay: .20s; }
+  .about.arrived .about-copy .about-statement { animation: about-confirm .68s .32s ease-out both; }
+  .about.arrived .about-leds span { animation: about-light .32s .55s ease-out both; }
+  .about.arrived .about-leds span:nth-child(2) { animation-delay: .61s; }
+  .about.arrived .about-leds span:nth-child(3) { animation-delay: .67s; }
+  .about.arrived .about-leds span:nth-child(4) { animation-delay: .73s; }
+  .about.arrived .about-leds span:nth-child(5) { animation-delay: .79s; }
+  .about.arrived .about-leds span:nth-child(6) { animation-delay: .85s; }
+  .about.arrived .about-leds span:nth-child(7) { animation-delay: .91s; }
+  .about.arrived .about-copy .about-motto { animation-delay: .99s; }
+  .about.arrived .about-copy .about-translation { animation-delay: 1.18s; }
+}
