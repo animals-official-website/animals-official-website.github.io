@@ -403,8 +403,7 @@ body { isolation: isolate; background: #090b0e; }
   .master-brand[data-opening] .stage-logo,
   .master-brand[data-opening-complete] .stage-logo { animation: none; }
   .master-brand[data-opening] .stage-logo img {
-    animation: none; opacity: var(--logo-white, 0);
-    filter: drop-shadow(0 0 calc(5px + 15px * var(--logo-peak, 0)) #e0efffa8);
+    animation: none; opacity: 0;
   }
   .master-brand[data-opening] .stage-logo::before,
   .master-brand[data-opening] .stage-logo::after { visibility: hidden; }
@@ -413,7 +412,6 @@ body { isolation: isolate; background: #090b0e; }
     pointer-events: none;
     filter: drop-shadow(0 0 calc(2px + 10px * var(--logo-peak, 0)) #fff7);
   }
-  .logo-trace image { opacity: calc(1 - var(--logo-white, 0)); }
   .master-brand[data-opening] h1 { opacity: var(--copy-reveal, 0); }
 }
 @media (prefers-reduced-motion: reduce) {

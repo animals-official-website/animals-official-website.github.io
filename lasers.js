@@ -13,15 +13,18 @@ const beamFadeDuration = .20;
 const colorHold = .24;
 const logoWidth = 1459;
 const logoHeight = 408;
+// Grayscale scan order for the official PNG. Each pixel is assigned a time
+// from the nearest centerline, with tangent extension across the stroke caps.
+const traceMap = 'assets/logo-trace-map.png';
 // Regions and centerlines measured in the official PNG's pixel coordinates.
 const glyphs = [
-  { left: 0, right: 269, brush: 51, path: 'M70 236 L149 159 L226 236' },
-  { left: 269, right: 494, brush: 49, path: 'M302 235 V158 L449 230 V153' },
-  { left: 494, right: 581, brush: 35, path: 'M541 153 V236' },
-  { left: 581, right: 814, brush: 48, path: 'M625 236 V158 L705 224 L786 158 V236' },
-  { left: 814, right: 1051, brush: 51, path: 'M854 236 L933 159 L1010 236' },
-  { left: 1051, right: 1220, brush: 35, path: 'M1084 153 V230 H1197' },
-  { left: 1220, right: logoWidth, brush: 40, path: 'M1400 156 H1270 C1241 156 1241 192 1270 192 H1371 C1405 192 1405 231 1371 231 H1242' },
+  { left: 0, right: 269, path: 'M70 236 L149 159 L226 236' },
+  { left: 269, right: 494, path: 'M302 235 V158 L449 230 V153' },
+  { left: 494, right: 581, path: 'M541 153 V236' },
+  { left: 581, right: 814, path: 'M625 236 V158 L705 224 L786 158 V236' },
+  { left: 814, right: 1051, path: 'M854 236 L933 159 L1010 236' },
+  { left: 1051, right: 1220, path: 'M1084 153 V230 H1197' },
+  { left: 1220, right: logoWidth, path: 'M1400 156 H1270 C1241 156 1241 192 1270 192 H1371 C1405 192 1405 231 1371 231 H1242' },
 ];
 
 function svgElement(name, attributes) {
@@ -30,13 +33,13 @@ function svgElement(name, attributes) {
   return node;
 }
 
-function createLogoTrace() {
+function createLogoTrace(mapUrl) {
   const overlay = svgElement('svg', {
     class: 'logo-trace', viewBox: `0 0 ${logoWidth} ${logoHeight}`, 'aria-hidden': 'true',
   });
   const defs = svgElement('defs', {});
   overlay.append(defs);
-  const traces = glyphs.map(({ left, right, brush, path }, index) => {
+  const traces = glyphs.map(({ left, right, path }, index) => {
     const clipId = `opening-glyph-${index}`;
     const maskId = `opening-mask-${index}`;
     const filterId = `opening-tint-${index}`;
@@ -47,15 +50,17 @@ function createLogoTrace() {
       id: maskId, maskUnits: 'userSpaceOnUse', maskContentUnits: 'userSpaceOnUse',
       x: left, y: 0, width: right - left, height: logoHeight,
     });
-    // Match the beam endpoint to the leading edge of this butt-capped path.
-    const centerline = svgElement('path', {
-      d: path, fill: 'none', stroke: '#fff', 'stroke-width': brush, 'stroke-linejoin': 'round',
-      visibility: 'hidden',
+    const centerline = svgElement('path', { d: path, fill: 'none' });
+    const revealId = `opening-reveal-${index}`;
+    const reveal = svgElement('filter', {
+      id: revealId, 'color-interpolation-filters': 'sRGB',
+      x: '0%', y: '0%', width: '100%', height: '100%',
     });
-    const complete = svgElement('rect', {
-      x: left, y: 0, width: right - left, height: logoHeight, fill: '#fff', visibility: 'hidden',
-    });
-    mask.append(centerline, complete);
+    const threshold = svgElement('feColorMatrix', { type: 'matrix' });
+    reveal.append(threshold);
+    mask.append(svgElement('image', {
+      href: mapUrl, width: logoWidth, height: logoHeight, filter: `url(#${revealId})`,
+    }));
 
     const filter = svgElement('filter', {
       id: filterId, 'color-interpolation-filters': 'sRGB',
@@ -63,15 +68,24 @@ function createLogoTrace() {
     });
     const color = artists[index].color.slice(1);
     const components = [0, 2, 4].map(offset => parseInt(color.slice(offset, offset + 2), 16) / 255);
-    const matrix = components.map(component => `${component * .2126} ${component * .7152} ${component * .0722} 0 0`);
-    filter.append(svgElement('feColorMatrix', { type: 'matrix', values: [...matrix, '0 0 0 1 0'].join(' ') }));
-    defs.append(clip, mask, filter);
+    const tint = svgElement('feColorMatrix', { type: 'matrix' });
+    function setWhite(white) {
+      const rows = components.map((component, row) => {
+        const rgb = [.2126, .7152, .0722].map((luma, column) =>
+          component * luma * (1 - white) + (row === column ? white : 0));
+        return [...rgb, 0, 0].join(' ');
+      });
+      tint.setAttribute('values', [...rows, '0 0 0 1 0'].join(' '));
+    }
+    setWhite(0);
+    filter.append(tint);
+    defs.append(clip, centerline, reveal, mask, filter);
 
     overlay.append(svgElement('image', {
       href: logo.currentSrc || logo.src, width: logoWidth, height: logoHeight,
       'clip-path': `url(#${clipId})`, mask: `url(#${maskId})`, filter: `url(#${filterId})`,
     }));
-    return { path: centerline, complete };
+    return { path: centerline, threshold, setWhite };
   });
   logo.after(overlay);
   return { overlay, traces: traces.map(trace => ({ ...trace, length: trace.path.getTotalLength() })) };
@@ -112,6 +126,7 @@ if (context) {
   let openingFinished = false;
   let booted = false;
   let logoTrace;
+  let previousWhite = 0;
 
   function strokeBeam(x, y, endX, endY, color, intensity, core) {
     if (intensity <= 0 || ![x, y, endX, endY].every(Number.isFinite)) return;
@@ -183,7 +198,7 @@ if (context) {
     brand.removeAttribute('data-opening');
     logoTrace?.overlay.remove();
     logoTrace = undefined;
-    for (const name of ['--logo-white', '--logo-peak', '--copy-reveal']) {
+    for (const name of ['--logo-peak', '--copy-reveal']) {
       brand.style.removeProperty(name);
     }
   }
@@ -222,7 +237,10 @@ if (context) {
     const white = ease((elapsed - whiteStart) / .44);
     const glow = ease((elapsed - lastBeamOff + .07) / .19) * (1 - ease((elapsed - whiteStart) / .44));
     const release = ease((elapsed - 2.54) / .46);
-    brand.style.setProperty('--logo-white', white);
+    if (white !== previousWhite) {
+      for (const trace of logoTrace.traces) trace.setWhite(white);
+      previousWhite = white;
+    }
     brand.style.setProperty('--logo-peak', glow);
     brand.style.setProperty('--copy-reveal', ease((elapsed - 2.62) / .36));
 
@@ -233,13 +251,14 @@ if (context) {
 
     fixtures.forEach((fixture, index) => {
       const { fromRight, color } = fixture;
-      const { path, complete, length } = logoTrace.traces[index];
+      const { path, threshold, length } = logoTrace.traces[index];
       const localTime = elapsed - index * traceStagger;
       const traced = ease((localTime - traceStart) / traceDuration);
       const distance = traced * length;
-      path.setAttribute('visibility', traced > 0 ? 'visible' : 'hidden');
-      path.setAttribute('stroke-dasharray', traced >= 1 ? 'none' : `${distance} ${length}`);
-      complete.setAttribute('visibility', traced >= 1 ? 'visible' : 'hidden');
+      // A narrow alpha ramp avoids steps as the scan crosses each map value.
+      // The same mask reaches full coverage continuously, with no completion swap.
+      const thresholdAlpha = traced * 86;
+      threshold.setAttribute('values', `0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -85 0 0 0 ${thresholdAlpha}`);
 
       const fade = ease((localTime - traceStart - traceDuration) / beamFadeDuration);
       const intensity = .65 * ease(localTime / .3) * (1 - fade);
@@ -353,14 +372,25 @@ if (context) {
   document.addEventListener('visibilitychange', sync);
   if (motion.addEventListener) motion.addEventListener('change', sync);
   else motion.addListener(sync);
-  function boot() {
-    booted = true;
+  async function boot() {
     if (!motion.matches && !document.hidden && logo.naturalWidth) {
-      logoTrace = createLogoTrace();
-      brand.dataset.opening = '';
+      const map = new Image();
+      map.src = traceMap;
+      try {
+        await map.decode();
+        if (!motion.matches && !document.hidden && !openingFinished) {
+          logoTrace = createLogoTrace(map.src);
+          brand.dataset.opening = '';
+        } else {
+          finishOpening();
+        }
+      } catch {
+        finishOpening();
+      }
     } else {
       finishOpening();
     }
+    booted = true;
     resize();
   }
 
