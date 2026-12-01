@@ -208,3 +208,54 @@ body { background: radial-gradient(ellipse at 50% 0, #292a2b, #101112 60rem); }
     background: linear-gradient(0deg,#26292a 0 46%,#dcdedb 46% 54%,#26292a 54%);
   }
 }
+
+/* The wheel rotates independently of the portrait, progress arc, and LED signal. */
+@property --deck-color {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #ffe052;
+}
+#artists h2 { font-size: clamp(33px, 5.3vw, 72px); }
+#artist-panel {
+  --deck-color: var(--cue);
+  background: radial-gradient(ellipse at 76% 44%, color-mix(in srgb, var(--deck-color), #0b0e10 94%), #090b0d 75%);
+  transition: --deck-color .52s ease, border-color .52s ease;
+  border-color: color-mix(in srgb, var(--deck-color), #08090a 88%);
+}
+#artist-label { width: fit-content; color: var(--cue); transition: color .52s ease; }
+#artist-bio { margin: 14px 0 0; color: #b7bdc1; font-size: clamp(12px, 1.3vw, 15px); max-width: 34ch; line-height: 1.8; }
+.artist-stage {
+  position: relative; isolation: isolate;
+  width: min(100%, 390px); aspect-ratio: 1;
+  margin-inline: auto;
+}
+.deck-jog, .deck-jog-rotor, .deck-jog-ticks, .deck-jog-led { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+.deck-jog {
+  color: var(--cue);
+  transition: color .52s ease;
+  background:
+    radial-gradient(circle, #090b0d 0 53%, #2d3034 53.4%, #0c0d0e 54% 56%, transparent 57%),
+    repeating-conic-gradient(from 8deg, #b8b9ba0e 0deg .5deg, transparent .5deg 1.7deg),
+    conic-gradient(from 38deg,#45484a,#18191a 17%,#555758 32%,#121314 54%,#575a5c 70%,#18191a 87%,#45484a);
+  border: 1px solid #737679;
+  box-shadow: 0 8px 20px #0009, inset 0 0 0 3px #08090a, inset 0 0 0 5px #6c707358, inset 0 0 15px #000;
+}
+.deck-jog-ticks {
+  background:
+    conic-gradient(from 1deg, currentColor 0deg 1deg, transparent 1deg 106deg, #b9bdc8 106deg 107deg, transparent 107deg 252deg, #b9bdc8 252deg 253deg, transparent 253deg),
+    repeating-conic-gradient(from 1deg,#c6c7cb38 0deg .35deg, transparent .35deg 4deg);
+  mask-image: radial-gradient(circle closest-side, transparent 87%, black 88% 94%, transparent 95%);
+  animation: deck-jog-idle 34s linear infinite;
+}
+@keyframes deck-jog-idle { to { transform: rotate(1turn); } }
+.deck-jog-led { overflow: visible; transform: rotate(-90deg); pointer-events: none; }
+.deck-jog-led circle { fill: none; stroke: currentColor; }
+.deck-jog-track { stroke-width: .55; opacity: calc(.17 + var(--signal-energy, 0) * .46); transition: opacity .16s ease; }
+.deck-jog-progress {
+  stroke-width: 1.15; stroke-linecap: round; stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--play-position, 0));
+  opacity: 0; transition: opacity .4s ease;
+}
+.deck-jog.playing .deck-jog-progress { opacity: calc(.56 + var(--signal-energy, 0) * .44); transition-duration: .08s; }
+#artist-art, #artist-stage-label { position: relative; grid-area: 1 / 1; }
+#artist-art { width: 69%; box-shadow: 0 0 22px #0006; }

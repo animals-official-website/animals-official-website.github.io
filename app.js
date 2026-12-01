@@ -159,6 +159,10 @@ updateCurrent();
 const artistSection = find('#artists');
 const panel = find('#artist-panel');
 const artistName = find('#artist-name');
+const artistLabel = find('#artist-label');
+const artistBio = find('#artist-bio');
+const jog = find('.deck-jog');
+const jogRotor = find('.deck-jog-rotor');
 const artistArt = find('#artist-art');
 const heroArt = find('#hero-art');
 let artRequest = 0;
@@ -219,6 +223,9 @@ function updateMeter() {
     meter.style.setProperty('--level', segments / 15 * 100 + '%');
   }
   signal.style.setProperty('--position', (progress ?? 0) * 100 + '%');
+  jog.classList.toggle('playing', progress !== null);
+  if (progress !== null) jog.style.setProperty('--play-position', progress * 100);
+  jog.style.setProperty('--signal-energy', progress === null ? 0 : Math.max(levels[0], levels[1]));
   panel.classList.toggle('on-air', progress !== null);
   meterFrame = progress === null ? undefined : requestAnimationFrame(updateMeter);
 }
@@ -244,31 +251,37 @@ const tabs = artists.map(artist => {
   return tab;
 });
 let selected = -1;
-let crossfade;
-let outgoing;
-const artistCopy = panel.firstElementChild;
+let deckAnimations = [];
+let imageReveal;
 
-function fadeArtist() {
-  crossfade?.cancel();
-  outgoing?.remove();
-  const previous = artistCopy.cloneNode(true);
-  previous.classList.add('artist-outgoing');
-  previous.setAttribute('aria-hidden', 'true');
-  previous.inert = true;
-  previous.style.setProperty('--cue', artistSection.style.getPropertyValue('--cue'));
-  for (const element of previous.querySelectorAll('[id]')) element.removeAttribute('id');
-  panel.append(previous);
-  outgoing = previous;
-  const fade = { duration: 260, easing: 'ease-out' };
-  previous.animate([{ opacity: 1 }, { opacity: 0 }], fade).onfinish = () => previous.remove();
-  crossfade = artistCopy.animate([{ opacity: 0 }, { opacity: 1 }], fade);
+function animateSelection(angle) {
+  const easing = 'cubic-bezier(.19,1,.22,1)';
+  const from = `rotate(${angle}rad)`;
+  jogRotor.style.transform = from;
+  deckAnimations = [
+    jogRotor.animate([{ transform: from }, { transform: `rotate(${angle + 2 * Math.PI}rad)` }], { duration: 560, easing }),
+    artistName.animate([{ opacity: .1, transform: 'translateY(19px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 490, easing }),
+    artistLabel.animate([{ opacity: .15, clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], { duration: 440, easing }),
+    artistBio.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 105, duration: 435, easing: 'ease-out', fill: 'backwards' }),
+  ];
 }
 
 function selectArtist(index, animate = true) {
   if (selected === index) return;
   selected = index;
   requestAnimationFrame(drawWaveform);
-  if (animate && !motion.matches && artistCopy.animate) fadeArtist();
+  let angle = 0;
+  const animateDeck = animate && !motion.matches;
+  if (animateDeck) {
+    const transform = getComputedStyle(jogRotor).transform;
+    if (transform !== 'none') {
+      const matrix = new DOMMatrixReadOnly(transform);
+      angle = Math.atan2(matrix.b, matrix.a);
+    }
+  }
+  for (const animation of deckAnimations) animation.cancel();
+  imageReveal?.cancel();
+  if (animateDeck) animateSelection(angle);
   const artist = artists[index];
   const tab = tabs[index];
   for (const item of tabs) {
@@ -287,11 +300,13 @@ function selectArtist(index, animate = true) {
     nextImage.src = artist.image;
     nextImage.decode().then(() => {
       if (request !== artRequest) return;
-      for (const image of [artistArt, heroArt]) {
-        image.src = nextImage.src;
-        if (animate && !motion.matches) {
-          image.animate([{ opacity: .22 }, { opacity: 1 }], { duration: 430, easing: 'ease-out' });
-        }
+      artistArt.src = heroArt.src = nextImage.src;
+      if (animate && !motion.matches) {
+        imageReveal = artistArt.animate([
+          { opacity: .28, transform: 'scale(.94)', filter: 'blur(6px)' },
+          { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' },
+        ], { duration: 510, easing: 'cubic-bezier(.19,1,.22,1)' });
+        heroArt.animate([{ opacity: .22 }, { opacity: 1 }], { duration: 430, easing: 'ease-out' });
       }
     }).catch(() => {
       if (request !== artRequest) return;
@@ -299,18 +314,18 @@ function selectArtist(index, animate = true) {
       artistArt.hidden = true;
     });
   }
-  find('#artist-label').textContent = artist.symbol;
+  artistLabel.textContent = artist.symbol;
   find('#hero-channel').textContent = artist.symbol;
   signalTime.textContent = '00:00';
   artistName.textContent = 'DJ - ' + artist.name;
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
-  find('#artist-bio').textContent = [artist.bio, availability].filter(Boolean).join(' · ');
+  artistBio.textContent = [artist.bio, availability].filter(Boolean).join(' · ');
 }
 tabs.forEach((tab, index) => {
   tab.addEventListener('click', () => {
+    audition(index);
     selectArtist(index);
     fire(tab);
-    audition(index);
   });
   tab.addEventListener('keydown', event => {
     const destinations = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 };
@@ -318,9 +333,14 @@ tabs.forEach((tab, index) => {
     if (typeof next !== 'number') return;
     event.preventDefault();
     tabs[next].focus();
-    selectArtist(next);
     audition(next);
+    selectArtist(next);
   });
+});
+motion.addEventListener?.('change', event => {
+  if (!event.matches) return;
+  for (const animation of deckAnimations) animation.cancel();
+  imageReveal?.cancel();
 });
 if (tabs.length) selectArtist(0, false);
 preloadCalls(artists.map(artist => artist.sound), drawWaveform);
