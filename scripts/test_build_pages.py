@@ -46,7 +46,7 @@ class PagesBuildTest(unittest.TestCase):
                 output.write(b"changed")
         after = self.build("after")
         changed = {str(source) for source, name in before.built.items() if after.built[source] != name}
-        self.assertEqual(changed, {*resources, "style.css", "metallic.css", "content.js", "app.js"})
+        self.assertEqual(changed, {*resources, "style.css", "content.js", "app.js"})
         for suffix in (".css", ".js"):
             for source, name in after.built.items():
                 if source.suffix == suffix:

@@ -1,5 +1,5 @@
 import { artists, events, news, gallery, links } from './content.js';
-import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall } from './audio.js';
+import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall, getCallBuffer, readCallSignal } from './audio.js';
 
 const find = selector => document.querySelector(selector);
 const menuButton = find('.menu-toggle');
@@ -8,6 +8,8 @@ const fxButton = find('#fx-toggle');
 const fxPanel = find('#fx-panel');
 const toggle = find('#fx-enabled');
 const level = find('#fx-level');
+const deckToggle = find('#deck-fx');
+const deckLevel = find('#deck-level');
 const transition = find('.transition');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -21,8 +23,10 @@ function fire(element) {
 
 function syncFx() {
   const { enabled, level: volume } = getSettings();
-  toggle.checked = enabled;
-  level.value = volume;
+  toggle.checked = deckToggle.checked = enabled;
+  level.value = deckLevel.value = volume;
+  find('#deck-value').textContent = volume + '%';
+  find('.mixer').dataset.enabled = enabled;
   find('#fx-value').textContent = volume + '%';
   find('#fx-state').textContent = enabled ? 'ON' : 'OFF';
   find('.fx').dataset.enabled = enabled;
@@ -50,17 +54,20 @@ fxButton.addEventListener('click', () => {
   setFx(open);
   fire(fxButton);
 });
-toggle.addEventListener('change', () => {
-  updateSettings({ enabled: toggle.checked });
-  if (toggle.checked) void unlockAudio()?.catch(() => {});
-  syncFx();
-  fire(fxButton);
-});
-level.addEventListener('input', () => {
-  updateSettings({ level: level.valueAsNumber });
-  syncFx();
-});
-level.addEventListener('change', () => fire(fxButton));
+for (const input of [toggle, deckToggle]) {
+  input.addEventListener('change', () => {
+    updateSettings({ enabled: input.checked });
+    if (input.checked) void unlockAudio()?.catch(() => {});
+    syncFx();
+    fire(fxButton);
+  });
+}
+for (const input of [level, deckLevel]) {
+  input.addEventListener('input', () => {
+    updateSettings({ level: input.valueAsNumber });
+    syncFx();
+  });
+}
 syncFx();
 
 document.addEventListener('keydown', event => {
@@ -156,32 +163,72 @@ const artistArt = find('#artist-art');
 const heroArt = find('#hero-art');
 let artRequest = 0;
 const artistStageLabel = find('#artist-stage-label');
-const shockwave = find('.shockwave');
-let burst;
+const signal = find('#signal-wave');
+const waveform = find('#live-wave');
+const signalTime = find('#signal-time');
+const meterChannels = [...document.querySelectorAll('.meter-channel')];
+const samples = new Float32Array(256);
+const levels = new Float32Array(2);
+let meterFrame;
+let drawnBuffer;
 
-function pulseStage() {
-  if (motion.matches) return;
-  burst?.cancel();
-  burst = shockwave.animate([
-    { opacity: .62, transform: 'scale(.46)' },
-    { opacity: 0, transform: 'scale(1.20)' },
-  ], { duration: 650, easing: 'cubic-bezier(.16,1,.3,1)' });
+function drawWaveform() {
+  const buffer = getCallBuffer(artists[selected]?.sound);
+  if (drawnBuffer === buffer) return;
+  drawnBuffer = buffer;
+  waveform.toggleAttribute('hidden', !buffer);
+  signal.classList.toggle('decoded', Boolean(buffer));
+  if (!buffer) return;
+
+  const data = buffer.getChannelData(0);
+  const paths = ['', '', ''];
+  const columns = 260;
+  const span = Math.floor(data.length / columns);
+  for (let i = 0; i < columns; i++) {
+    let low = 0;
+    let change = 0;
+    let peak = 0;
+    let previous = 0;
+    for (let offset = 0; offset < span; offset += 4) {
+      const sample = data[i * span + offset];
+      peak = Math.max(peak, Math.abs(sample));
+      low += Math.abs(sample);
+      change += Math.abs(sample - previous);
+      previous = sample;
+    }
+    const height = Math.max(1, Math.min(33, Math.sqrt(peak) * 39));
+    const layer = change > low * .85 ? 2 : change > low * .34 ? 1 : 0;
+    paths[layer] += `M${i * 2 + 1} ${36 - Math.round(height)}v${2 * Math.round(height)}`;
+  }
+
+  waveform.replaceChildren(...paths.map((definition, index) => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', definition);
+    path.setAttribute('class', ['wave-low', 'wave-mid', 'wave-high'][index]);
+    return path;
+  }));
+}
+
+function updateMeter() {
+  const progress = readCallSignal(samples, levels);
+  const seconds = Math.floor((drawnBuffer?.duration ?? 0) * (progress ?? 0));
+  const time = '00:' + String(seconds).padStart(2, '0');
+  if (signalTime.textContent !== time) signalTime.textContent = time;
+  for (const [index, meter] of meterChannels.entries()) {
+    const segments = progress === null ? 0 : Math.ceil(levels[index] * 15);
+    meter.style.setProperty('--level', segments / 15 * 100 + '%');
+  }
+  signal.style.setProperty('--position', (progress ?? 0) * 100 + '%');
+  panel.classList.toggle('on-air', progress !== null);
+  meterFrame = progress === null ? undefined : requestAnimationFrame(updateMeter);
 }
 
 function audition(index) {
-  if (!playCall(artists[index]?.sound, pulseStage)) pulseStage();
+  playCall(artists[index]?.sound, () => {
+    if (meterFrame === undefined) meterFrame = requestAnimationFrame(updateMeter);
+    requestAnimationFrame(drawWaveform);
+  });
 }
-
-const heroLogo = find('.stage-logo');
-let logoRipple;
-heroLogo.addEventListener('click', () => {
-  if (motion.matches) return;
-  logoRipple?.cancel();
-  logoRipple = heroLogo.animate([
-    { boxShadow: '0 0 0 0 color-mix(in srgb, var(--stage-tone), transparent 35%)' },
-    { boxShadow: '0 0 0 22px transparent' },
-  ], { duration: 580, easing: 'ease-out' });
-});
 
 const artistTabs = find('#artist-tabs');
 const tabs = artists.map(artist => {
@@ -220,6 +267,7 @@ function fadeArtist() {
 function selectArtist(index, animate = true) {
   if (selected === index) return;
   selected = index;
+  requestAnimationFrame(drawWaveform);
   if (animate && !motion.matches && artistCopy.animate) fadeArtist();
   const artist = artists[index];
   const tab = tabs[index];
@@ -252,6 +300,8 @@ function selectArtist(index, animate = true) {
     });
   }
   find('#artist-label').textContent = artist.symbol;
+  find('#hero-channel').textContent = artist.symbol;
+  signalTime.textContent = '00:00';
   artistName.textContent = 'DJ - ' + artist.name;
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
   find('#artist-bio').textContent = [artist.bio, availability].filter(Boolean).join(' · ');
@@ -273,7 +323,7 @@ tabs.forEach((tab, index) => {
   });
 });
 if (tabs.length) selectArtist(0, false);
-preloadCalls(artists.map(artist => artist.sound));
+preloadCalls(artists.map(artist => artist.sound), drawWaveform);
 artistName.addEventListener('click', () => {
   fire(artistName);
   audition(selected);

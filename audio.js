@@ -13,6 +13,9 @@ try {
 let context;
 let decoder;
 let volume;
+let meters;
+let startedAt;
+let playbackDuration;
 let active;
 let playRequest = 0;
 const decoded = new Map();
@@ -51,7 +54,7 @@ function loadCall(url) {
   return task;
 }
 
-export function preloadCalls(paths) {
+export function preloadCalls(paths, onDecoded) {
   const urls = [...new Set(paths.filter(Boolean).map(path => new URL(path, document.baseURI).href))];
   function afterPaint(callback) {
     if (window.requestIdleCallback) window.requestIdleCallback(callback, { timeout: 1500 });
@@ -61,7 +64,7 @@ export function preloadCalls(paths) {
     const url = urls.shift();
     if (!url) return;
     afterPaint(() => {
-      void loadCall(url).catch(() => {
+      void loadCall(url).then(() => onDecoded?.()).catch(() => {
         // A failed preload can be retried when the artist is selected.
       }).finally(next);
     });
@@ -79,6 +82,14 @@ export function unlockAudio() {
       volume = context.createGain();
       volume.gain.value = settings.level / 100;
       volume.connect(context.destination);
+      const split = context.createChannelSplitter(2);
+      volume.connect(split);
+      meters = [0, 1].map(channel => {
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 256;
+        split.connect(analyser, channel);
+        return analyser;
+      });
     }
     // Called directly in a user gesture, before awaiting any asset reads.
     if (context.state !== 'running') return context.resume();
@@ -120,6 +131,8 @@ export function playCall(path, onPlaying) {
       source.disconnect();
       if (active === source) active = undefined;
     };
+    startedAt = context.currentTime;
+    playbackDuration = buffer.duration;
     source.start();
     active = source;
     onPlaying?.();
@@ -136,4 +149,21 @@ export function playCall(path, onPlaying) {
       });
   }
   return true;
+}
+
+export function getCallBuffer(path) {
+  return path ? decoded.get(new URL(path, document.baseURI).href) : undefined;
+}
+
+export function readCallSignal(samples, levels) {
+  if (!active || context.state !== 'running') return null;
+
+  for (let channel = 0; channel < meters.length; channel++) {
+    meters[channel].getFloatTimeDomainData(samples);
+    let peak = 0;
+    for (const sample of samples) peak = Math.max(peak, Math.abs(sample));
+    const db = 20 * Math.log10(peak);
+    levels[channel] = Math.max(0, Math.min(1, (db + 48) / 48));
+  }
+  return Math.min(1, (context.currentTime - startedAt) / playbackDuration);
 }

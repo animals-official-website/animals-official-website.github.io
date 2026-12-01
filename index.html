@@ -37,27 +37,47 @@
 </header>
 <main id="content">
 <section id="home" class="hero" aria-labelledby="headline">
-<div class="hero-light" aria-hidden="true"></div>
-<div class="hero-visual" aria-hidden="true"><img id="hero-art" src="assets/artists/monkey.webp" alt="" width="850" height="850" fetchpriority="high"></div>
-<div class="stage-electric" aria-hidden="true"><div class="electric-arc"></div><div class="stage-sparks"></div></div>
-<div class="hero-frame" aria-hidden="true"></div>
 <div class="hero-inner">
-<a class="stage-logo" href="#home" aria-label="ANIMALS ホーム">
-<span class="logo-dust" aria-hidden="true"></span><span class="stage-logo-art"><img src="assets/official-logo.png" alt="" decoding="async"></span>
-</a>
+<a class="stage-logo" href="#home" aria-label="ANIMALS ホーム"><img src="assets/official-logo.png" alt="" decoding="async"></a>
+<p class="system-label">FLAGSHIP DJ SYSTEM</p>
 <h1 id="headline">FEEL THE SOUND.<br><em>UNLEASH<br>THE WILD.</em></h1>
 <div class="hero-actions"><a class="pad primary" href="#artists">EXPLORE ARTISTS <span aria-hidden="true">↗</span></a><a class="pad secondary" href="#events">EVENTS <span aria-hidden="true">↘</span></a></div>
 </div>
-<div class="hero-bottom" aria-hidden="true"><span>ANIMALS / SOUND SYSTEM</span><div class="wave"></div><div class="meter"></div></div>
+<div class="hero-display">
+<div class="screen-label"><span>ARTIST MONITOR</span><span id="hero-channel">MONKEY</span></div>
+<div class="hero-visual"><img id="hero-art" src="assets/artists/monkey.webp" alt="" width="850" height="850" fetchpriority="high"></div>
+<div class="wave" aria-hidden="true"></div>
+</div>
 </section>
 <section id="about" class="section about"><div><h2>ABOUT</h2><p class="subtitle">ANIMALSについて</p></div><p class="about-copy">ANIMALSは、7種類の動物をシンボルとするDJグループ。アーティストやイベントの情報を、この公式サイトからお届けします。</p></section>
 <section id="artists" class="section">
 <h2>ARTISTS</h2><p class="subtitle">7つのシンボル</p>
+<div class="deck">
+<div class="deck-display">
+<div id="artist-panel" role="tabpanel" tabindex="0">
+<div class="artist-copy">
+<p id="artist-label" class="eyebrow"></p>
+<h3 class="artist-title"><button id="artist-name" type="button" aria-describedby="artist-bio"></button></h3>
+<p id="artist-bio"></p>
+</div>
+<div class="artist-graphic">
+<div class="artist-stage"><img id="artist-art" alt="" width="850" height="850" hidden decoding="async"><span id="artist-stage-label"></span></div>
+</div>
+<div class="deck-signal" aria-hidden="true">
+<div class="signal-label"><span>RGB WAVEFORM</span><span id="signal-time">00:00</span></div>
+<div id="signal-wave" class="wave"><svg id="live-wave" viewBox="0 0 520 72" preserveAspectRatio="none" hidden></svg><i></i></div>
+</div>
+</div>
+<div class="mixer">
+<span class="mixer-label">FX OUTPUT</span>
+<label class="mixer-switch"><input id="deck-fx" type="checkbox"> FX</label>
+<div class="meter-bank" aria-hidden="true"><div class="meter-scale"><span>0</span><span>−12</span><span>−24</span><span>−48</span></div><div class="meter-channel"><div class="meter-fill"></div></div><div class="meter-channel"><div class="meter-fill"></div></div></div>
+<label class="mixer-label" for="deck-level">FX LEVEL <output id="deck-value" for="deck-level">35%</output></label>
+<input id="deck-level" type="range" min="0" max="100" value="35">
+</div>
+</div>
 <div id="artist-tabs" class="artist-tabs" role="tablist" aria-label="アーティストのシンボル"></div>
-<div id="artist-panel" role="tabpanel" tabindex="0"><div class="artist-copy"><p id="artist-label" class="eyebrow"></p><h3 class="artist-title"><button id="artist-name" type="button" aria-describedby="artist-bio"></button></h3><p id="artist-bio"></p></div><div class="artist-graphic" aria-hidden="true">
-<div class="artist-stage"><div class="electric-arc"></div><div class="stage-sparks"></div><div class="shockwave"></div><img id="artist-art" alt="" hidden decoding="async"><span id="artist-stage-label"></span></div>
-<div class="artist-signal"><div class="wave"></div><div class="artist-meter"></div></div>
-</div></div>
+</div>
 <noscript><ol><li>MONKEY · DJ - 音猿</li><li>MOUSE · DJ - Jerry</li><li>HIPPO · DJ - ゆーC</li><li>DOG · DJ - Naoya</li><li>CAT · DJ - Tiffany</li><li>RACCOON DOG · DJ - KAzoo</li><li>DEER · DJ - 裕山</li></ol></noscript>
 </section>
 <section id="events" class="section listing"><div><h2>EVENTS</h2><p class="subtitle">イベント情報</p></div><ul id="event-list"><li>公開中のイベント情報はありません。</li></ul></section>
