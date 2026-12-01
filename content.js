@@ -21,7 +21,26 @@ export const artists = [
 DJ.Jerryが生み出す音楽という名のアトラクション。
 安全バーはございません。心の準備をお済ませのうえ、予測不能な音楽の旅を最後まで存分にお楽しみあれ。
 ※ なお、日常への帰還は保証いたしかねます。` },
-  { id: 'hippo', image: 'assets/artists/hippo.webp', sound: 'assets/sounds/カバ鳴き声.wav', symbol: 'HIPPO', name: 'ゆーC', color: '#84df7a', bio: 'HIPPOをシンボルとするANIMALSのDJ。' },
+  { id: 'hippo', image: 'assets/artists/hippo.webp', sound: 'assets/sounds/カバ鳴き声.wav', symbol: 'HIPPO', name: 'ゆーC', color: '#84df7a', bio: `建設会社を営む傍ら、気の向くままにDJ配信を始める、自称「再生ボタン係」
+
+J-POP、懐かしのアニソン、HIP HOP、REGGAE、J-ROCKなど、幅広い音楽を好む。
+得意ジャンルを聞かれても、本人ですらよく分かっていないらしい...。
+
+そんな彼が音楽を通じて求めるものは、至ってシンプル。
+
+「イエーイ✌️！」「気持ちいい！！」「オモロ！！」「懐かしー！！」
+そんな瞬間を、みんなと一緒に楽しむこと。
+
+音楽は何かに縛られるものではなく、自由に、楽しく、幅広く楽しむもの。
+ジャンルや世代の垣根を越え、誰もが自然と笑顔になれる空間を目指している。
+
+普段は建設会社を生業にする彼だが、音楽の世界ではジャンルの壁を建てるつもりはないらしい。
+いつか胸を張ってDJと呼ばれるその日まで、初心と遊び心を忘れず、今日もまた再生ボタンを押し続ける。
+
+既存のジャンルに分類されることはなく、目指すは「彼のジャンル：ゆーC」と言われる唯一無二のスタイル。
+主ジャンル不明。楽しむ気持ちは明確。
+
+それが、ゆーCというスタイルである。` },
   { id: 'shiba', image: 'assets/artists/shiba.webp', sound: 'assets/sounds/イヌ鳴き声.wav', symbol: 'DOG', name: 'Naoya', color: '#bd9aff', bio: 'DOG（柴犬）をシンボルとするANIMALSのDJ。' },
   { id: 'cat', image: 'assets/artists/cat.webp', sound: 'assets/sounds/ネコ鳴き声.wav', symbol: 'CAT', name: 'Tiffany', color: '#ff91ce', bio: 'CATをシンボルとするANIMALSのDJ。' },
   { id: 'tanuki', image: 'assets/artists/tanuki.webp', sound: 'assets/sounds/タヌキ鳴き声.wav', symbol: 'RACCOON DOG', name: 'KAzoo', color: '#ff777c', bio: 'RACCOON DOG（タヌキ）をシンボルとするANIMALSのDJ。' },
