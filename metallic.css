@@ -259,3 +259,22 @@ body { background: radial-gradient(ellipse at 50% 0, #292a2b, #101112 60rem); }
 .deck-jog.playing .deck-jog-progress { opacity: calc(.56 + var(--signal-energy, 0) * .44); transition-duration: .08s; }
 #artist-art, #artist-stage-label { position: relative; grid-area: 1 / 1; }
 #artist-art { width: 69%; box-shadow: 0 0 22px #0006; }
+
+.artist-record {
+  position: relative; grid-area: 1 / 1; width: 81%; aspect-ratio: 1;
+  display: grid; place-items: center; mix-blend-mode: screen;
+  transform: rotate(var(--portrait-angle, 0deg));
+  transition: transform .46s cubic-bezier(.22,.61,.36,1);
+}
+.artist-record.spinning { transition: none; }
+#artist-art { width: 100%; box-shadow: none; mix-blend-mode: normal; }
+#artist-disc {
+  position: absolute; z-index: 1; inset: 0;
+  border: 0; border-radius: 50%; padding: 0; background: transparent;
+}
+#artist-disc:focus-visible { outline: 2px solid var(--cue); outline-offset: 4px; }
+#artist-audio-status { margin: 8px 0 0; color: #b7bdc1; font-size: 12px; }
+#artist-audio-status:empty { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .artist-record { transform: none; }
+}

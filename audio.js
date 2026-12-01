@@ -17,11 +17,13 @@ let meters;
 let startedAt;
 let playbackDuration;
 let active;
+let mediaFallback;
 let playRequest = 0;
 const decoded = new Map();
 const pending = new Map();
 
 function stopCall() {
+  mediaFallback?.pause();
   if (!active) return;
   const source = active;
   active = undefined;
@@ -75,6 +77,15 @@ export function preloadCalls(paths, onDecoded) {
 
 export function unlockAudio() {
   try {
+    // On platforms with Audio Session support, this explicit audition is media playback.
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+      navigator.audioSession.type = 'playback';
+    }
+  } catch {
+    // Audio Session is optional and should not prevent playback.
+  }
+
+  try {
     if (!context) {
       const AudioEngine = window.AudioContext || window.webkitAudioContext;
       if (!AudioEngine) return;
@@ -110,20 +121,38 @@ export function updateSettings(next) {
     stopCall();
   }
   if (volume) volume.gain.value = settings.level / 100;
+  if (mediaFallback) mediaFallback.volume = settings.level / 100;
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session-only settings. */ }
 }
 
-export function playCall(path, onPlaying) {
+export function playCall(path, onPlaying, onError) {
   const request = ++playRequest;
   stopCall();
   if (!settings.enabled || settings.level === 0 || !path) return false;
 
-  const resumed = unlockAudio();
-  if (!resumed) return false;
   const url = new URL(path, document.baseURI).href;
+  const resumed = unlockAudio();
+
+  function stillRequested() {
+    return request === playRequest && settings.enabled && settings.level > 0;
+  }
+
+  async function playViaMedia() {
+    if (!stillRequested()) return;
+    try {
+      mediaFallback ??= new Audio();
+      mediaFallback.volume = settings.level / 100;
+      if (mediaFallback.src !== url) mediaFallback.src = url;
+      mediaFallback.currentTime = 0;
+      await mediaFallback.play();
+      if (stillRequested()) onPlaying?.();
+    } catch {
+      if (stillRequested()) onError?.();
+    }
+  }
 
   function start(buffer) {
-    if (request !== playRequest || !settings.enabled || !settings.level) return;
+    if (!stillRequested()) return;
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.connect(volume);
@@ -139,13 +168,22 @@ export function playCall(path, onPlaying) {
   }
 
   const ready = decoded.get(url);
-  if (ready && context.state === 'running') {
-    start(ready);
+  if (!resumed) {
+    void playViaMedia();
+  } else if (ready && context?.state === 'running') {
+    try {
+      start(ready);
+    } catch {
+      stopCall();
+      void playViaMedia();
+    }
   } else {
     void Promise.all([resumed, ready ?? loadCall(url)])
       .then(([, buffer]) => start(buffer))
       .catch(() => {
-        // A failed audio request leaves artist navigation usable.
+        if (!stillRequested()) return;
+        stopCall();
+        return playViaMedia();
       });
   }
   return true;
@@ -156,7 +194,13 @@ export function getCallBuffer(path) {
 }
 
 export function readCallSignal(samples, levels) {
-  if (!active || context.state !== 'running') return null;
+  if (!active || context.state !== 'running') {
+    if (mediaFallback && !mediaFallback.paused && Number.isFinite(mediaFallback.duration) && mediaFallback.duration > 0) {
+      levels.fill(0);
+      return Math.min(1, mediaFallback.currentTime / mediaFallback.duration);
+    }
+    return null;
+  }
 
   for (let channel = 0; channel < meters.length; channel++) {
     meters[channel].getFloatTimeDomainData(samples);
