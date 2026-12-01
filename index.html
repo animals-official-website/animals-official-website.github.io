@@ -30,13 +30,8 @@
 <nav id="navigation" aria-label="メインナビゲーション">
 <a href="#home" aria-current="location">HOME</a><a href="#about">ABOUT</a><a href="#artists">ARTISTS</a><a href="#events">EVENTS</a><a href="#news">NEWS</a><a href="#gallery">GALLERY</a><a href="#links">LINKS</a>
 </nav>
-<div class="fx">
-<button id="fx-toggle" class="pad" type="button" aria-expanded="false" aria-controls="fx-panel"><i></i> FX <span id="fx-state">OFF</span></button>
-<div id="fx-panel" hidden>
-<label><input type="checkbox" id="fx-enabled"> 動物の鳴き声</label>
-<label for="fx-level">FX LEVEL <output id="fx-value" for="fx-level">35%</output></label>
-<input type="range" id="fx-level" min="0" max="100" value="35">
-</div>
+<div class="fx" data-enabled="true">
+<button id="fx-toggle" class="pad" type="button" aria-pressed="true"><i aria-hidden="true"></i> SOUND <span id="fx-state">ON</span></button>
 </div>
 </header>
 <main id="content">
@@ -96,10 +91,8 @@
 </div>
 <div class="mixer">
 <span class="mixer-label">FX OUTPUT</span>
-<label class="mixer-switch"><input id="deck-fx" type="checkbox"> FX</label>
+<label class="mixer-switch"><input id="deck-fx" type="checkbox" checked> SOUND</label>
 <div class="meter-bank" aria-hidden="true"><div class="meter-scale"><span>0</span><span>−12</span><span>−24</span><span>−48</span></div><div class="meter-channel"><div class="meter-fill"></div></div><div class="meter-channel"><div class="meter-fill"></div></div></div>
-<label class="mixer-label" for="deck-level">FX LEVEL <output id="deck-value" for="deck-level">35%</output></label>
-<input id="deck-level" type="range" min="0" max="100" value="35">
 </div>
 </div>
 <div id="artist-tabs" class="artist-tabs" role="tablist" aria-label="アーティストのシンボル"></div>

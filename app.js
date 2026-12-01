@@ -5,11 +5,7 @@ const find = selector => document.querySelector(selector);
 const menuButton = find('.menu-toggle');
 const navigation = find('#navigation');
 const fxButton = find('#fx-toggle');
-const fxPanel = find('#fx-panel');
-const toggle = find('#fx-enabled');
-const level = find('#fx-level');
 const deckToggle = find('#deck-fx');
-const deckLevel = find('#deck-level');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function fire(element) {
@@ -21,14 +17,18 @@ function fire(element) {
 }
 
 function syncFx() {
-  const { enabled, level: volume } = getSettings();
-  toggle.checked = deckToggle.checked = enabled;
-  level.value = deckLevel.value = volume;
-  find('#deck-value').textContent = volume + '%';
-  find('.mixer').dataset.enabled = enabled;
-  find('#fx-value').textContent = volume + '%';
+  const { enabled } = getSettings();
+  deckToggle.checked = enabled;
+  fxButton.setAttribute('aria-pressed', enabled);
   find('#fx-state').textContent = enabled ? 'ON' : 'OFF';
   find('.fx').dataset.enabled = enabled;
+}
+
+function setSound(enabled) {
+  updateSettings({ enabled });
+  if (enabled) void unlockAudio()?.catch(() => {});
+  syncFx();
+  fire(fxButton);
 }
 
 function setMenu(open) {
@@ -36,53 +36,22 @@ function setMenu(open) {
   menuButton.setAttribute('aria-expanded', open);
 }
 
-function setFx(open) {
-  fxPanel.hidden = !open;
-  fxButton.setAttribute('aria-expanded', open);
-}
-
 menuButton.addEventListener('click', () => {
   const open = !navigation.classList.contains('open');
-  setFx(false);
   setMenu(open);
   fire(menuButton);
 });
-fxButton.addEventListener('click', () => {
-  const open = fxPanel.hidden;
-  setMenu(false);
-  setFx(open);
-  fire(fxButton);
-});
-for (const input of [toggle, deckToggle]) {
-  input.addEventListener('change', () => {
-    updateSettings({ enabled: input.checked });
-    if (input.checked) void unlockAudio()?.catch(() => {});
-    syncFx();
-    fire(fxButton);
-  });
-}
-for (const input of [level, deckLevel]) {
-  input.addEventListener('input', () => {
-    updateSettings({ level: input.valueAsNumber });
-    syncFx();
-  });
-}
+fxButton.addEventListener('click', () => setSound(!getSettings().enabled));
+deckToggle.addEventListener('change', () => setSound(deckToggle.checked));
 syncFx();
 
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
-  if (!fxPanel.hidden) {
-    setFx(false);
-    fxButton.focus();
-    fire(fxButton);
-  } else if (navigation.classList.contains('open')) {
-    setMenu(false);
-    menuButton.focus();
-    fire(menuButton);
-  }
+  if (event.key !== 'Escape' || !navigation.classList.contains('open')) return;
+  setMenu(false);
+  menuButton.focus();
+  fire(menuButton);
 });
 document.addEventListener('pointerdown', event => {
-  if (!event.target.closest('.fx')) setFx(false);
   if (!event.target.closest('#navigation, .menu-toggle')) setMenu(false);
 });
 
@@ -106,7 +75,6 @@ document.addEventListener('click', event => {
   if (!destination) return;
   const wasOpen = navigation.classList.contains('open');
   setMenu(false);
-  setFx(false);
   if (wasOpen && navigation.contains(link)) {
     destination.tabIndex = -1;
     destination.focus({ preventScroll: true });
@@ -223,16 +191,15 @@ function updateMeter() {
 
 function audition(index) {
   audioStatus.textContent = '';
-  const requested = playCall(artists[index]?.sound, () => {
+  const artist = artists[index];
+  const requested = playCall(artist?.sound, () => {
     if (meterFrame === undefined) meterFrame = requestAnimationFrame(updateMeter);
     requestAnimationFrame(drawWaveform);
   }, () => {
     audioStatus.textContent = '音声を再生できませんでした。もう一度押してください。';
-  });
-  if (!requested) {
-    const { enabled, level } = getSettings();
-    if (!enabled) audioStatus.textContent = '鳴き声を聴くにはFXをオンにしてください。';
-    else if (level === 0) audioStatus.textContent = '鳴き声を聴くにはFX LEVELを上げてください。';
+  }, artist?.peakGain);
+  if (!requested && !getSettings().enabled) {
+    audioStatus.textContent = '鳴き声を聴くにはSOUNDをオンにしてください。';
   }
 }
 

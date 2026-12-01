@@ -44,10 +44,6 @@ button { color: inherit; cursor: pointer; }
 .fx { position: relative; }
 .fx i, .eyebrow span { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #77796c; }
 .fx[data-enabled="true"] i, .eyebrow span { background: var(--acid); box-shadow: 0 0 12px var(--acid); }
-#fx-panel { position: absolute; right: 0; top: calc(100% + 10px); width: min(230px, 80vw); padding: 14px; border: 1px solid var(--line); background: #19191d; box-shadow: 0 12px 30px #0008; }
-#fx-panel label { display: flex; gap: 8px; align-items: center; min-height: 44px; justify-content: space-between; font-size: 13px; }
-#fx-panel input { accent-color: var(--acid); }
-#fx-level { width: 100%; min-height: 35px; }
 .menu-toggle { display: none; }
 section { scroll-margin-top: calc(82px + env(safe-area-inset-top)); }
 .hero {

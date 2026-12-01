@@ -1,8 +1,9 @@
 // bio はプロフィール。長文はテンプレートリテラルで改行を記述できます。
 // 確定した情報をここに追加します。表示順は配列の順序です。
 // sound は確認済みのローカル音源への相対パス。出典・ライセンスは assets/sounds/README.md に記録。
+// peakGain is unity unless the source exceeds 0 dBTP at unity (MONKEY and MOUSE).
 export const artists = [
-  { id: 'monkey', image: 'assets/artists/monkey.webp', sound: 'assets/sounds/サル鳴き声.wav', symbol: 'MONKEY', name: '音猿', color: '#ffe052', bio: `ダンサー、グラフィティーアーティスト（自称：スプレー落書き屋）を経て、なぜかDJの世界へ。
+  { id: 'monkey', peakGain: .95, image: 'assets/artists/monkey.webp', sound: 'assets/sounds/サル鳴き声.wav', symbol: 'MONKEY', name: '音猿', color: '#ffe052', bio: `ダンサー、グラフィティーアーティスト（自称：スプレー落書き屋）を経て、なぜかDJの世界へ。
 表現する手段は変われど、いまなおストリートカルチャーのルーツを大切に情熱を燃やす。
 
 ダンサーとして踊ってきたメインジャンルはHOUSE。
@@ -26,7 +27,7 @@ BREAK BEATSを軸にジャンルの枠を飛び越え、踊る人も聴く人も
 
 猿も木から落ちるというが、音猿が鳴らすフロアのテンションだけは落とさない。
 そんな思いを胸に、今日も音を鳴らす！！` },
-  { id: 'mouse', image: 'assets/artists/mouse.webp', sound: 'assets/sounds/ネズミ鳴き声.wav', symbol: 'MOUSE', name: 'Jerry', color: '#77baff', bio: `国内で数多のクラブ現場を経験し、現在は海外を中心に活動するオールジャンルDJ。
+  { id: 'mouse', peakGain: .94, image: 'assets/artists/mouse.webp', sound: 'assets/sounds/ネズミ鳴き声.wav', symbol: 'MOUSE', name: 'Jerry', color: '#77baff', bio: `国内で数多のクラブ現場を経験し、現在は海外を中心に活動するオールジャンルDJ。
 
 ジャンルという概念に縛られることなく、多彩な音楽を自由自在に操る🗽
 本人にとってジャンルの壁は、どうやら存在しないらしい。

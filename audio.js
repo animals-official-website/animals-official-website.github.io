@@ -1,10 +1,10 @@
 const storageKey = 'animals.fx';
-let settings = { enabled: false, level: 35 };
+let settings = { enabled: true };
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved) {
-    settings.enabled = saved.enabled === true;
-    if (Number.isFinite(saved.level)) settings.level = Math.min(100, Math.max(0, saved.level));
+  if (typeof saved?.enabled === 'boolean') settings.enabled = saved.enabled;
+  if (saved && Object.prototype.hasOwnProperty.call(saved, 'level')) {
+    localStorage.setItem(storageKey, JSON.stringify(settings));
   }
 } catch {
   // Audio settings are still usable for the current visit.
@@ -91,7 +91,6 @@ export function unlockAudio() {
       if (!AudioEngine) return;
       context = new AudioEngine();
       volume = context.createGain();
-      volume.gain.value = settings.level / 100;
       volume.connect(context.destination);
       const split = context.createChannelSplitter(2);
       volume.connect(split);
@@ -116,32 +115,30 @@ export function getSettings() {
 
 export function updateSettings(next) {
   settings = { ...settings, ...next };
-  if (!settings.enabled || settings.level === 0) {
+  if (!settings.enabled) {
     playRequest++;
     stopCall();
   }
-  if (volume) volume.gain.value = settings.level / 100;
-  if (mediaFallback) mediaFallback.volume = settings.level / 100;
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session-only settings. */ }
 }
 
-export function playCall(path, onPlaying, onError) {
+export function playCall(path, onPlaying, onError, peakGain = 1) {
   const request = ++playRequest;
   stopCall();
-  if (!settings.enabled || settings.level === 0 || !path) return false;
+  if (!settings.enabled || !path) return false;
 
   const url = new URL(path, document.baseURI).href;
   const resumed = unlockAudio();
 
   function stillRequested() {
-    return request === playRequest && settings.enabled && settings.level > 0;
+    return request === playRequest && settings.enabled;
   }
 
   async function playViaMedia() {
     if (!stillRequested()) return;
     try {
       mediaFallback ??= new Audio();
-      mediaFallback.volume = settings.level / 100;
+      mediaFallback.volume = peakGain;
       if (mediaFallback.src !== url) mediaFallback.src = url;
       mediaFallback.currentTime = 0;
       await mediaFallback.play();
@@ -155,6 +152,7 @@ export function playCall(path, onPlaying, onError) {
     if (!stillRequested()) return;
     const source = context.createBufferSource();
     source.buffer = buffer;
+    volume.gain.value = peakGain;
     source.connect(volume);
     source.onended = () => {
       source.disconnect();
