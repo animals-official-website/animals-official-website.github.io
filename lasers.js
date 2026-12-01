@@ -3,6 +3,9 @@ import { artists } from './content.js';
 const canvas = document.querySelector('#room-lasers');
 const context = canvas.getContext('2d');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const brand = document.querySelector('.master-brand');
+const logo = brand.querySelector('.stage-logo img');
+const openingDuration = 2500;
 const between = (min, max) => min + Math.random() * (max - min);
 
 const cueSpacing = 5.2;
@@ -35,8 +38,71 @@ const particles = Array.from({ length: 12 }, (_, index) => ({
 if (context) {
   let width, height, extent, frame;
   let previous = -Infinity;
+  let openingStart;
+  let openingFinished = false;
+  let booted = false;
 
-  function draw(seconds, still = false) {
+  function strokeBeam(color, intensity, core) {
+    context.strokeStyle = color;
+    context.globalAlpha = intensity * .10;
+    context.lineWidth = core * 4.9;
+    context.stroke();
+    context.globalAlpha = intensity * .24;
+    context.lineWidth = core * 2.6;
+    context.stroke();
+    context.globalAlpha = intensity;
+    context.lineWidth = core;
+    context.stroke();
+  }
+
+  function finishOpening() {
+    if (openingFinished) return;
+    openingFinished = true;
+    if (brand.hasAttribute('data-opening')) brand.dataset.openingComplete = '';
+    brand.removeAttribute('data-opening');
+    for (const name of ['--logo-reveal', '--logo-trace', '--logo-peak', '--copy-reveal']) {
+      brand.style.removeProperty(name);
+    }
+  }
+
+  function drawOpening(elapsed, seconds) {
+    const reveal = ease((elapsed - .28) / 1.37);
+    const release = ease((elapsed - 1.88) / .62);
+    const peak = ease((elapsed - 1.48) / .23) * (1 - ease((elapsed - 1.73) / .45));
+    brand.style.setProperty('--logo-reveal', (reveal * 107) + '%');
+    brand.style.setProperty('--logo-trace', ease((elapsed - .18) / .29) * (1 - ease((elapsed - 1.54) / .27)));
+    brand.style.setProperty('--logo-peak', peak);
+    brand.style.setProperty('--copy-reveal', ease((elapsed - 1.73) / .57));
+
+    draw(seconds, false, release);
+
+    const bounds = logo.getBoundingClientRect();
+    if (bounds.bottom < 0 || bounds.top > height) return;
+
+    fixtures.forEach((fixture, index) => {
+      const { fromRight, color } = fixture;
+      const intensity = .63 * ease((elapsed - index * .035) / .36) * (1 - release);
+      if (intensity <= 0) return;
+      const x = fromRight ? width : 0;
+      const y = fixture.height * height;
+      const scanX = bounds.left + bounds.width * Math.min(.962, .036 + reveal * .923 + (index - 3) * .009);
+      const scanY = bounds.top + bounds.height * (.52 + (index - 3) * .026);
+      const converge = ease((elapsed - index * .032) / .42);
+      const aimX = x + (scanX - x) * converge;
+      const aimY = y + (scanY - y) * converge;
+      const beam = context.createLinearGradient(x, y, aimX, aimY);
+      beam.addColorStop(0, color);
+      beam.addColorStop(.87, color);
+      beam.addColorStop(1, '#f6fbff');
+
+      context.beginPath();
+      context.moveTo(x, y);
+      context.lineTo(aimX, aimY);
+      strokeBeam(beam, intensity, 2.3);
+    });
+  }
+
+  function draw(seconds, still = false, gain = 1) {
     context.clearRect(0, 0, width, height);
     fixtures.forEach((fixture, index) => {
       const { fromRight, phase, rate, spread, travel, fanRate, color } = fixture;
@@ -50,7 +116,7 @@ if (context) {
       const toward = fromRight ? Math.PI : 0;
       const tilt = (index % 3 - 1) * .34 + drift * travel;
       const fan = still ? 0 : (Math.sin(seconds * fanRate + phase * 2) + 1) / 2;
-      const intensity = (still ? .18 : .28 + .11 * Math.sin(seconds * rate + phase)) * envelope;
+      const intensity = (still ? .18 : .28 + .11 * Math.sin(seconds * rate + phase)) * envelope * gain;
       const opening = spread * (.15 + fan * .85);
       if (!still && index % 2 === 0) {
         const angle = toward + tilt;
@@ -64,10 +130,9 @@ if (context) {
         context.lineTo(x + Math.cos(angle + opening) * far, y + Math.sin(angle + opening) * far);
         context.closePath();
         context.fillStyle = beam;
-        context.globalAlpha = envelope * fan * .042;
+        context.globalAlpha = envelope * fan * .042 * gain;
         context.fill();
       }
-      context.strokeStyle = color;
 
       for (let lane = -2; lane <= 2; lane++) {
         const outerLane = Math.abs(lane) === 2;
@@ -77,12 +142,7 @@ if (context) {
         context.beginPath();
         context.moveTo(x, y);
         context.lineTo(x + Math.cos(angle) * extent, y + Math.sin(angle) * extent);
-        context.globalAlpha = intensity * strength * .22;
-        context.lineWidth = 3.2;
-        context.stroke();
-        context.globalAlpha = intensity * strength;
-        context.lineWidth = lane === 0 ? 1.25 : .8;
-        context.stroke();
+        strokeBeam(color, intensity * strength, lane === 0 ? 3.1 : 2);
       }
     });
 
@@ -95,7 +155,7 @@ if (context) {
         const py = (y + Math.sin(drift * .73) * depth * .17) * height;
         context.beginPath();
         context.arc(px, py, .38 + depth * perspective * .75, 0, Math.PI * 2);
-        context.globalAlpha = (.08 + perspective * .22) * depth;
+        context.globalAlpha = (.08 + perspective * .22) * depth * gain;
         context.fillStyle = color;
         context.fill();
       }
@@ -104,15 +164,27 @@ if (context) {
 
   function tick(now) {
     if (now - previous >= 32) {
-      draw(now / 1000);
+      if (!openingFinished) {
+        openingStart ??= now;
+        const elapsed = now - openingStart;
+        if (elapsed < openingDuration) drawOpening(elapsed / 1000, now / 1000);
+        else {
+          finishOpening();
+          draw(now / 1000);
+        }
+      } else {
+        draw(now / 1000);
+      }
       previous = now;
     }
     frame = requestAnimationFrame(tick);
   }
 
   function sync() {
+    if (!booted) return;
     cancelAnimationFrame(frame);
     if (motion.matches || document.hidden) {
+      finishOpening();
       draw(0, true);
     } else {
       previous = -Infinity;
@@ -121,6 +193,7 @@ if (context) {
   }
 
   function resize() {
+    if (!booted) return;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     extent = Math.hypot(width, height) * 1.65;
@@ -135,5 +208,16 @@ if (context) {
   document.addEventListener('visibilitychange', sync);
   if (motion.addEventListener) motion.addEventListener('change', sync);
   else motion.addListener(sync);
-  resize();
+  function boot() {
+    booted = true;
+    if (!motion.matches && !document.hidden && logo.naturalWidth) brand.dataset.opening = '';
+    else finishOpening();
+    resize();
+  }
+
+  if (logo.complete) boot();
+  else {
+    logo.addEventListener('load', boot, { once: true });
+    logo.addEventListener('error', boot, { once: true });
+  }
 }
