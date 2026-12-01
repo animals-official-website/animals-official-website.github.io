@@ -9,18 +9,19 @@
 <meta property="og:title" content="ANIMALS — Official Website">
 <meta property="og:description" content="FEEL THE SOUND. UNLEASH THE WILD.">
 <meta property="og:url" content="https://animals-official-website.github.io/">
-<meta property="og:image" content="https://animals-official-website.github.io/assets/hero.webp">
+<meta property="og:image" content="https://animals-official-website.github.io/assets/artists/monkey.webp">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://animals-official-website.github.io/">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="metallic.css">
 <script type="module" src="app.js"></script>
 <title>ANIMALS — Official Website</title>
 </head>
 <body>
 <a class="skip" href="#content">本文へ移動</a>
 <header class="header">
-<a class="logo" href="#home" aria-label="ANIMALS ホーム"><img src="assets/mark.svg" alt="" width="32" height="32">ANIMALS</a>
+<a class="logo" href="#home" aria-label="ANIMALS ホーム"><img class="official-wordmark" src="assets/official-logo.png" alt="ANIMALS"></a>
 <button class="pad menu-toggle" aria-expanded="false" aria-controls="navigation" type="button">MENU</button>
 <nav id="navigation" aria-label="メインナビゲーション">
 <a href="#home" aria-current="location">HOME</a><a href="#about">ABOUT</a><a href="#artists">ARTISTS</a><a href="#events">EVENTS</a><a href="#news">NEWS</a><a href="#gallery">GALLERY</a><a href="#links">LINKS</a>
@@ -37,9 +38,14 @@
 <main id="content">
 <section id="home" class="hero" aria-labelledby="headline">
 <div class="hero-light" aria-hidden="true"></div>
+<div class="hero-visual" aria-hidden="true"><img id="hero-art" src="assets/artists/monkey.webp" alt="" width="850" height="850" fetchpriority="high"></div>
+<div class="stage-electric" aria-hidden="true"><div class="electric-arc"></div><div class="stage-sparks"></div></div>
+<div class="hero-frame" aria-hidden="true"></div>
 <div class="hero-inner">
-<p class="eyebrow"><span></span> ANIMALS OFFICIAL WEBSITE</p>
-<h1 id="headline">FEEL THE<br>SOUND.<br><em>UNLEASH<br>THE WILD.</em></h1>
+<a class="stage-logo" href="#home" aria-label="ANIMALS ホーム">
+<span class="logo-dust" aria-hidden="true"></span><span class="stage-logo-art"><img src="assets/official-logo.png" alt="" decoding="async"></span>
+</a>
+<h1 id="headline">FEEL THE SOUND.<br><em>UNLEASH<br>THE WILD.</em></h1>
 <div class="hero-actions"><a class="pad primary" href="#artists">EXPLORE ARTISTS <span aria-hidden="true">↗</span></a><a class="pad secondary" href="#events">EVENTS <span aria-hidden="true">↘</span></a></div>
 </div>
 <div class="hero-bottom" aria-hidden="true"><span>ANIMALS / SOUND SYSTEM</span><div class="wave"></div><div class="meter"></div></div>
@@ -48,7 +54,10 @@
 <section id="artists" class="section">
 <h2>ARTISTS</h2><p class="subtitle">7つのシンボル</p>
 <div id="artist-tabs" class="artist-tabs" role="tablist" aria-label="アーティストのシンボル"></div>
-<div id="artist-panel" role="tabpanel" tabindex="0"><div><p id="artist-label" class="eyebrow"></p><h3 class="artist-title"><button id="artist-name" type="button" aria-describedby="artist-bio"></button></h3><p id="artist-bio"></p></div><div class="artist-graphic" aria-hidden="true"><div class="wave"></div><div class="artist-meter"></div></div></div>
+<div id="artist-panel" role="tabpanel" tabindex="0"><div class="artist-copy"><p id="artist-label" class="eyebrow"></p><h3 class="artist-title"><button id="artist-name" type="button" aria-describedby="artist-bio"></button></h3><p id="artist-bio"></p></div><div class="artist-graphic" aria-hidden="true">
+<div class="artist-stage"><div class="electric-arc"></div><div class="stage-sparks"></div><div class="shockwave"></div><img id="artist-art" alt="" hidden decoding="async"><span id="artist-stage-label"></span></div>
+<div class="artist-signal"><div class="wave"></div><div class="artist-meter"></div></div>
+</div></div>
 <noscript><ol><li>MONKEY · DJ - 音猿</li><li>MOUSE · DJ - Jerry</li><li>HIPPO · DJ - ゆーC</li><li>DOG · DJ - Naoya</li><li>CAT · DJ - Tiffany</li><li>RACCOON DOG · DJ - KAzoo</li><li>DEER · DJ - 裕山</li></ol></noscript>
 </section>
 <section id="events" class="section listing"><div><h2>EVENTS</h2><p class="subtitle">イベント情報</p></div><ul id="event-list"><li>公開中のイベント情報はありません。</li></ul></section>
@@ -56,7 +65,7 @@
 <section id="gallery" class="section"><h2>GALLERY</h2><p class="subtitle">ビジュアル</p><div id="gallery-list" class="gallery"></div></section>
 <section id="links" class="section listing"><div><h2>LINKS</h2><p class="subtitle">関連サイト・SNS</p></div><ul id="link-list"><li>公開準備中</li></ul></section>
 </main>
-<footer><a class="logo" href="#home"><img src="assets/mark.svg" width="28" height="28" alt="">ANIMALS</a><small>© ANIMALS</small><a href="#home" class="pad">BACK TO TOP ↑</a></footer>
+<footer><a class="logo" href="#home"><img class="official-wordmark" src="assets/official-logo.png" alt="ANIMALS"></a><small>© ANIMALS</small><a href="#home" class="pad">BACK TO TOP ↑</a></footer>
 <div class="transition" aria-hidden="true"><div class="wave"></div></div>
 </body>
 </html>

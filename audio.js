@@ -13,6 +13,7 @@ try {
 let player;
 let context;
 let volume;
+let playRequest = 0;
 
 export function getSettings() {
   return { ...settings };
@@ -20,12 +21,16 @@ export function getSettings() {
 
 export function updateSettings(next) {
   settings = { ...settings, ...next };
-  if (!settings.enabled || settings.level === 0) player?.pause();
+  if (!settings.enabled || settings.level === 0) {
+    playRequest++;
+    player?.pause();
+  }
   if (volume) volume.gain.value = settings.level / 100;
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session-only settings. */ }
 }
 
-export function playCall(path) {
+export function playCall(path, onPlaying) {
+  const request = ++playRequest;
   player?.pause();
   if (!settings.enabled || settings.level === 0 || !path) return;
 
@@ -48,7 +53,9 @@ export function playCall(path) {
     if (player.src !== url) player.src = url;
     player.currentTime = 0;
     // Both resume and play run inside the user's gesture for mobile browsers.
-    void player.play().catch(() => {});
+    void player.play().then(() => {
+      if (request === playRequest && !player.paused) onPlaying?.();
+    }).catch(() => {});
   } catch {
     // Audio failure leaves artist navigation usable.
   }

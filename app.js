@@ -151,6 +151,38 @@ updateCurrent();
 const artistSection = find('#artists');
 const panel = find('#artist-panel');
 const artistName = find('#artist-name');
+const artistArt = find('#artist-art');
+const heroArt = find('#hero-art');
+let artRequest = 0;
+const artistStageLabel = find('#artist-stage-label');
+const shockwave = find('.shockwave');
+let burst;
+
+function pulseStage() {
+  if (motion.matches) return;
+  burst?.cancel();
+  burst = shockwave.animate([
+    { opacity: .62, transform: 'scale(.46)' },
+    { opacity: 0, transform: 'scale(1.20)' },
+  ], { duration: 650, easing: 'cubic-bezier(.16,1,.3,1)' });
+}
+
+function audition(index) {
+  pulseStage();
+  playCall(artists[index]?.sound, pulseStage);
+}
+
+const heroLogo = find('.stage-logo');
+let logoRipple;
+heroLogo.addEventListener('click', () => {
+  if (motion.matches) return;
+  logoRipple?.cancel();
+  logoRipple = heroLogo.animate([
+    { boxShadow: '0 0 0 0 color-mix(in srgb, var(--stage-tone), transparent 35%)' },
+    { boxShadow: '0 0 0 22px transparent' },
+  ], { duration: 580, easing: 'ease-out' });
+});
+
 const artistTabs = find('#artist-tabs');
 const tabs = artists.map(artist => {
   const tab = document.createElement('button');
@@ -197,6 +229,28 @@ function selectArtist(index, animate = true) {
   }
   panel.setAttribute('aria-labelledby', tab.id);
   artistSection.style.setProperty('--cue', artist.color);
+  document.documentElement.style.setProperty('--stage-tone', artist.color);
+  artistStageLabel.textContent = artist.symbol;
+  artistStageLabel.hidden = Boolean(artist.image);
+  artistArt.hidden = !artist.image;
+  const request = ++artRequest;
+  if (artist.image) {
+    const nextImage = new Image();
+    nextImage.src = artist.image;
+    nextImage.decode().then(() => {
+      if (request !== artRequest) return;
+      for (const image of [artistArt, heroArt]) {
+        image.src = nextImage.src;
+        if (animate && !motion.matches) {
+          image.animate([{ opacity: .22 }, { opacity: 1 }], { duration: 430, easing: 'ease-out' });
+        }
+      }
+    }).catch(() => {
+      if (request !== artRequest) return;
+      artistStageLabel.hidden = false;
+      artistArt.hidden = true;
+    });
+  }
   find('#artist-label').textContent = artist.symbol;
   artistName.textContent = 'DJ - ' + artist.name;
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
@@ -206,7 +260,7 @@ tabs.forEach((tab, index) => {
   tab.addEventListener('click', () => {
     selectArtist(index);
     fire(tab);
-    playCall(artists[index].sound);
+    audition(index);
   });
   tab.addEventListener('keydown', event => {
     const destinations = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 };
@@ -215,13 +269,13 @@ tabs.forEach((tab, index) => {
     event.preventDefault();
     tabs[next].focus();
     selectArtist(next);
-    playCall(artists[next].sound);
+    audition(next);
   });
 });
 if (tabs.length) selectArtist(0, false);
 artistName.addEventListener('click', () => {
   fire(artistName);
-  playCall(artists[selected]?.sound);
+  audition(selected);
 });
 
 function renderList(selector, entries, pending = '') {

@@ -23,3 +23,5 @@ python3 -m http.server 3000
 GitHub Pages 用の入口はルートの `index.html` です。依存関係のインストールやビルドは不要です。
 
 鳴き声の採用状況、出典、ライセンスは [音源台帳](assets/sounds/README.md) を参照してください。
+
+公式ロゴは提供PNGの透明な外側余白を除き、`assets/official-logo.png` に収録しています。アーティスト画像は提供PNGの正方形全体を縮小し、`assets/artists/` にWebPで保存しています。表示する画像は `content.js` の `artists` に設定しています。
