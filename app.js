@@ -184,7 +184,10 @@ function fadeArtist() {
 }
 
 function selectArtist(index, animate = true) {
-  if (selected === index) return;
+  if (selected === index) {
+    if (animate) fire(tabs[index], 'cue');
+    return;
+  }
   selected = index;
   if (animate && !motion.matches && artistCopy.animate) fadeArtist();
   const artist = artists[index];

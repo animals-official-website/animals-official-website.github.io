@@ -1,10 +1,12 @@
+import { renderCue } from './sound-design.js';
+
 const storageKey = 'animals.fx';
 const AudioEngine = window.AudioContext || window.webkitAudioContext;
 const masterCeiling = .32;
-const duration = { click: .046, artist: .104, powerOn: .094, powerOff: .086 };
 const cues = {
-  click: 'click', select: 'click', open: 'click', close: 'click', navigate: 'click',
-  artist: 'artist', powerOn: 'powerOn', powerOff: 'powerOff',
+  click: 'impact', select: 'impact', navigate: 'impact',
+  open: 'menuOpen', close: 'menuClose',
+  artist: 'sweep', cue: 'cue', powerOn: 'powerOn', powerOff: 'powerOff',
 };
 
 let settings = { enabled: false, level: 35 };
@@ -24,45 +26,6 @@ let active;
 let generation = 0;
 let lastTrigger = -Infinity;
 const buffers = new Map();
-
-function createCue(kind) {
-  const rate = context.sampleRate;
-  const length = duration[kind];
-  const buffer = context.createBuffer(1, Math.ceil(rate * length), rate);
-  const samples = buffer.getChannelData(0);
-  let seed = 137;
-  let low = 0;
-  let high = 0;
-  let phase = 0;
-
-  for (let i = 0; i < samples.length; i++) {
-    const time = i / rate;
-    const progress = time / length;
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const noise = seed / 2147483648 - 1;
-
-    // A filtered mechanical transient with a short, damped low resonance.
-    const cutoff = kind === 'artist' ? 420 + 1020 * Math.sin(Math.PI * progress) : 950;
-    low += (1 - Math.exp(-Math.PI * 2 * 210 / rate)) * (noise - low);
-    high += (1 - Math.exp(-Math.PI * 2 * cutoff / rate)) * (noise - high);
-    const texture = high - low;
-    let sample;
-    if (kind === 'artist') {
-      const sweep = Math.sin(Math.PI * progress) ** 2;
-      sample = texture * sweep * .83 + Math.sin(2 * Math.PI * 126 * time) * Math.exp(-time * 56) * .32;
-    } else {
-      const start = kind === 'powerOn' ? 58 : kind === 'powerOff' ? 126 : 184;
-      const end = kind === 'powerOn' ? 132 : kind === 'powerOff' ? 48 : 106;
-      phase += 2 * Math.PI * (start + (end - start) * progress) / rate;
-      const body = kind === 'click' ? Math.exp(-time * 105) : Math.sin(Math.PI * progress) ** 2;
-      const relay = Math.exp(-time * 155);
-      sample = Math.sin(phase) * body * .56 + texture * relay * .72;
-    }
-    const edge = Math.min(1, time / .0015, (length - time) / .009);
-    samples[i] = sample * edge;
-  }
-  return buffer;
-}
 
 function release() {
   if (!active) return;
@@ -100,21 +63,29 @@ export async function play(kind) {
       master.gain.value = settings.level / 100 * masterCeiling;
       master.connect(context.destination);
     }
+    const now = performance.now();
+    const power = powerOff || kind === 'powerOn';
+    if (!power && now - lastTrigger < 50) return;
+    lastTrigger = now;
     const request = ++generation;
-    if (context.state !== 'running') await context.resume();
+
+    // Resume during the gesture, before waiting for offline synthesis.
+    const resumed = context.state === 'running' ? Promise.resolve() : context.resume();
+    const cue = cues[kind];
+    if (!buffers.has(cue)) {
+      const rendering = renderCue(cue).catch(error => {
+        buffers.delete(cue);
+        throw error;
+      });
+      buffers.set(cue, rendering);
+    }
+    const [, buffer] = await Promise.all([resumed, buffers.get(cue)]);
     if (request !== generation || settings.enabled === powerOff || settings.level === 0) return;
 
-    const now = context.currentTime;
-    const power = powerOff || kind === 'powerOn';
-    if (!power && now - lastTrigger < .045) return;
-    lastTrigger = now;
     release();
-
-    const cue = cues[kind];
-    if (!buffers.has(cue)) buffers.set(cue, createCue(cue));
     const source = context.createBufferSource();
     const envelope = context.createGain();
-    source.buffer = buffers.get(cue);
+    source.buffer = buffer;
     source.connect(envelope);
     envelope.connect(master);
 
