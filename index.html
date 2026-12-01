@@ -28,7 +28,7 @@
 <div class="fx">
 <button id="fx-toggle" class="pad" type="button" aria-expanded="false" aria-controls="fx-panel"><i></i> FX <span id="fx-state">OFF</span></button>
 <div id="fx-panel" hidden>
-<label><input type="checkbox" id="fx-enabled"> UI効果音</label>
+<label><input type="checkbox" id="fx-enabled"> 動物の鳴き声</label>
 <label for="fx-level">FX LEVEL <output id="fx-value" for="fx-level">35%</output></label>
 <input type="range" id="fx-level" min="0" max="100" value="35">
 </div>
@@ -48,8 +48,8 @@
 <section id="artists" class="section">
 <h2>ARTISTS</h2><p class="subtitle">7つのシンボル</p>
 <div id="artist-tabs" class="artist-tabs" role="tablist" aria-label="アーティストのシンボル"></div>
-<div id="artist-panel" role="tabpanel" tabindex="0"><div><p id="artist-label" class="eyebrow"></p><h3 id="artist-name"></h3><p id="artist-bio"></p></div><div class="artist-graphic" aria-hidden="true"><div class="wave"></div></div></div>
-<noscript><p>HIPPO / MONKEY / DOG / CAT / MOUSE / RACCOON DOG / DEER</p></noscript>
+<div id="artist-panel" role="tabpanel" tabindex="0"><div><p id="artist-label" class="eyebrow"></p><h3 class="artist-title"><button id="artist-name" type="button" aria-describedby="artist-bio"></button></h3><p id="artist-bio"></p></div><div class="artist-graphic" aria-hidden="true"><div class="wave"></div><div class="artist-meter"></div></div></div>
+<noscript><ol><li>MONKEY · DJ - 音猿</li><li>MOUSE · DJ - Jerry</li><li>HIPPO · DJ - ゆーC</li><li>DOG · DJ - Naoya</li><li>CAT · DJ - Tiffany</li><li>RACCOON DOG · DJ - KAzoo</li><li>DEER · DJ - 裕山</li></ol></noscript>
 </section>
 <section id="events" class="section listing"><div><h2>EVENTS</h2><p class="subtitle">イベント情報</p></div><ul id="event-list"><li>公開中のイベント情報はありません。</li></ul></section>
 <section id="news" class="section listing"><div><h2>NEWS</h2><p class="subtitle">最新情報</p></div><ul id="news-list"><li>公開中のお知らせはありません。</li></ul></section>

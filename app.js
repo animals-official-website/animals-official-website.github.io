@@ -1,5 +1,5 @@
 import { artists, events, news, gallery, links } from './content.js';
-import { getSettings, updateSettings, play } from './audio.js';
+import { getSettings, updateSettings, playCall } from './audio.js';
 
 const find = selector => document.querySelector(selector);
 const menuButton = find('.menu-toggle');
@@ -11,13 +11,12 @@ const level = find('#fx-level');
 const transition = find('.transition');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
-function fire(element, kind) {
+function fire(element) {
   element.classList.remove('firing');
   requestAnimationFrame(() => {
     element.classList.add('firing');
     setTimeout(() => element.classList.remove('firing'), 170);
   });
-  void play(kind);
 }
 
 function syncFx() {
@@ -43,24 +42,24 @@ menuButton.addEventListener('click', () => {
   const open = !navigation.classList.contains('open');
   setFx(false);
   setMenu(open);
-  fire(menuButton, open ? 'open' : 'close');
+  fire(menuButton);
 });
 fxButton.addEventListener('click', () => {
   const open = fxPanel.hidden;
   setMenu(false);
   setFx(open);
-  fire(fxButton, open ? 'open' : 'close');
+  fire(fxButton);
 });
 toggle.addEventListener('change', () => {
   updateSettings({ enabled: toggle.checked });
   syncFx();
-  fire(fxButton, toggle.checked ? 'powerOn' : 'powerOff');
+  fire(fxButton);
 });
 level.addEventListener('input', () => {
   updateSettings({ level: level.valueAsNumber });
   syncFx();
 });
-level.addEventListener('change', () => fire(fxButton, 'click'));
+level.addEventListener('change', () => fire(fxButton));
 syncFx();
 
 document.addEventListener('keydown', event => {
@@ -68,11 +67,11 @@ document.addEventListener('keydown', event => {
   if (!fxPanel.hidden) {
     setFx(false);
     fxButton.focus();
-    fire(fxButton, 'close');
+    fire(fxButton);
   } else if (navigation.classList.contains('open')) {
     setMenu(false);
     menuButton.focus();
-    fire(menuButton, 'close');
+    fire(menuButton);
   }
 });
 document.addEventListener('pointerdown', event => {
@@ -94,7 +93,7 @@ document.addEventListener('click', event => {
   const link = event.target.closest('a');
   if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   if (!link.getAttribute('href').startsWith('#')) {
-    fire(link, 'select');
+    fire(link);
     return;
   }
   const destination = sections.find(section => '#' + section.id === link.hash);
@@ -107,7 +106,7 @@ document.addEventListener('click', event => {
     destination.focus({ preventScroll: true });
   }
   markCurrent(destination.id);
-  fire(link, 'navigate');
+  fire(link);
   if (!motion.matches) {
     clearTimeout(transitionTimer);
     transition.classList.remove('playing');
@@ -149,7 +148,9 @@ addEventListener('scroll', () => {
 addEventListener('resize', updateCurrent);
 updateCurrent();
 
+const artistSection = find('#artists');
 const panel = find('#artist-panel');
+const artistName = find('#artist-name');
 const artistTabs = find('#artist-tabs');
 const tabs = artists.map(artist => {
   const tab = document.createElement('button');
@@ -174,7 +175,8 @@ function fadeArtist() {
   const previous = artistCopy.cloneNode(true);
   previous.classList.add('artist-outgoing');
   previous.setAttribute('aria-hidden', 'true');
-  previous.style.setProperty('--cue', panel.style.getPropertyValue('--cue'));
+  previous.inert = true;
+  previous.style.setProperty('--cue', artistSection.style.getPropertyValue('--cue'));
   for (const element of previous.querySelectorAll('[id]')) element.removeAttribute('id');
   panel.append(previous);
   outgoing = previous;
@@ -184,10 +186,7 @@ function fadeArtist() {
 }
 
 function selectArtist(index, animate = true) {
-  if (selected === index) {
-    if (animate) fire(tabs[index], 'cue');
-    return;
-  }
+  if (selected === index) return;
   selected = index;
   if (animate && !motion.matches && artistCopy.animate) fadeArtist();
   const artist = artists[index];
@@ -197,14 +196,18 @@ function selectArtist(index, animate = true) {
     item.setAttribute('aria-selected', item === tab);
   }
   panel.setAttribute('aria-labelledby', tab.id);
-  panel.style.setProperty('--cue', artist.color);
-  find('#artist-label').textContent = artist.name ? artist.symbol : 'SYMBOL';
-  find('#artist-name').textContent = artist.name || artist.symbol;
-  find('#artist-bio').textContent = artist.bio || 'プロフィール公開準備中';
-  if (animate) fire(tab, 'artist');
+  artistSection.style.setProperty('--cue', artist.color);
+  find('#artist-label').textContent = artist.symbol;
+  artistName.textContent = 'DJ - ' + artist.name;
+  const availability = artist.sound ? '' : '鳴き声音源は準備中';
+  find('#artist-bio').textContent = [artist.bio, availability].filter(Boolean).join(' · ');
 }
 tabs.forEach((tab, index) => {
-  tab.addEventListener('click', () => selectArtist(index));
+  tab.addEventListener('click', () => {
+    selectArtist(index);
+    fire(tab);
+    playCall(artists[index].sound);
+  });
   tab.addEventListener('keydown', event => {
     const destinations = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 };
     const next = destinations[event.key];
@@ -212,9 +215,14 @@ tabs.forEach((tab, index) => {
     event.preventDefault();
     tabs[next].focus();
     selectArtist(next);
+    playCall(artists[next].sound);
   });
 });
 if (tabs.length) selectArtist(0, false);
+artistName.addEventListener('click', () => {
+  fire(artistName);
+  playCall(artists[selected]?.sound);
+});
 
 function renderList(selector, entries, pending = '') {
   if (!entries.length) return;

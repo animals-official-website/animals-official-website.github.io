@@ -74,11 +74,17 @@ h2 { margin: 0; font-size: clamp(41px, 7vw, 95px); line-height: .92; letter-spac
 .about, .listing { display: grid; grid-template-columns: minmax(180px, 1fr) 1.6fr; gap: 26px; align-items: center; }
 .about-copy { font-size: clamp(17px, 2vw, 23px); line-height: 1.85; max-width: 32em; margin: 0; }
 .artist-tabs { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 8px; margin: 26px 0 12px; }
+#artists { --cue: var(--acid); }
 .artist-tabs .pad { border-bottom-width: 3px; min-width: 0; padding-inline: 4px; }
+.artist-tabs .pad:hover, .artist-tabs .pad.firing { border-color: var(--cue); }
 .artist-tabs [aria-selected="true"] { border-color: var(--cue); color: var(--cue); box-shadow: inset 0 -1px 14px color-mix(in srgb, var(--cue), transparent 80%); }
-#artist-panel { --cue: var(--acid); min-height: 230px; display: grid; grid-template-columns: 1fr 1fr; place-items: center stretch; gap: 18px; border: 1px solid var(--line); padding: clamp(18px, 4vw, 48px); background: #161619; }
+#artist-panel { min-height: 230px; display: grid; grid-template-columns: 1fr 1fr; place-items: center stretch; gap: 18px; border: 1px solid var(--line); padding: clamp(18px, 4vw, 48px); background: radial-gradient(ellipse at 75% 55%, color-mix(in srgb, var(--cue), transparent 90%), transparent 72%), #161619; }
 #artist-panel .eyebrow { color: var(--cue); }
-#artist-name { margin: 0; font-size: clamp(38px, 6vw, 78px); line-height: 1.1; }
+.artist-title { margin: 0; font-size: clamp(38px, 6vw, 78px); line-height: 1.1; }
+.artist-title button { display: inline-block; min-height: 44px; max-width: 100%; padding: 0; background: transparent; border: 0; font: inherit; color: var(--cue); text-align: left; overflow-wrap: anywhere; }
+.artist-title button:focus-visible { outline-color: var(--cue); }
+.artist-title button.firing { text-shadow: 0 0 18px var(--cue); }
+.artist-meter { justify-self: center; width: min(120px, 65%); height: 8px; background: repeating-linear-gradient(90deg, transparent 0 6px, #161619 6px 9px), linear-gradient(90deg, var(--cue) 75%, #ffffff25 75%); box-shadow: 0 0 10px color-mix(in srgb, var(--cue), transparent 65%); }
 #artist-bio, .listing li, .gallery figcaption { color: var(--muted); line-height: 1.65; }
 .artist-graphic { display: grid; align-items: center; min-width: 0; height: 100%; background: radial-gradient(ellipse, color-mix(in srgb, var(--cue), transparent 82%), transparent 65%); }
 .artist-graphic .wave { opacity: .75; }
