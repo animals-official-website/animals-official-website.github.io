@@ -14,7 +14,7 @@ class PagesBuildTest(unittest.TestCase):
         self.work = Path(temp.name)
         self.source = self.work / "source"
         self.source.mkdir()
-        for filename in ("index.html", "style.css", "metallic.css", "app.js", "content.js", "audio.js"):
+        for filename in ("index.html", "style.css", "metallic.css", "app.js", "content.js", "audio.js", "lasers.js"):
             shutil.copyfile(build_pages.ROOT / filename, self.source / filename)
         shutil.copytree(build_pages.ROOT / "assets", self.source / "assets")
         root = patch.object(build_pages, "ROOT", self.source)
@@ -46,7 +46,7 @@ class PagesBuildTest(unittest.TestCase):
                 output.write(b"changed")
         after = self.build("after")
         changed = {str(source) for source, name in before.built.items() if after.built[source] != name}
-        self.assertEqual(changed, {*resources, "style.css", "content.js", "app.js"})
+        self.assertEqual(changed, {*resources, "style.css", "content.js", "app.js", "lasers.js"})
         for suffix in (".css", ".js"):
             for source, name in after.built.items():
                 if source.suffix == suffix:

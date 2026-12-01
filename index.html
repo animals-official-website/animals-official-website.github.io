@@ -7,7 +7,7 @@
 <meta name="description" content="ANIMALS公式特設サイト。アーティスト、イベント、最新情報をチェック。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ANIMALS — Official Website">
-<meta property="og:description" content="FEEL THE SOUND. UNLEASH THE WILD.">
+<meta property="og:description" content="AWAKEN THE WILD WITHIN THE SOUND.">
 <meta property="og:url" content="https://animals-official-website.github.io/">
 <meta property="og:image" content="https://animals-official-website.github.io/assets/artists/monkey.webp">
 <meta name="twitter:card" content="summary_large_image">
@@ -16,11 +16,12 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="metallic.css">
 <script type="module" src="app.js"></script>
+<script type="module" src="lasers.js"></script>
 <title>ANIMALS — Official Website</title>
 </head>
 <body>
 <div class="room-lighting" aria-hidden="true">
-<div class="room-beam"></div><div class="room-beam"></div><div class="room-beam"></div><div class="room-dust"></div>
+<canvas id="room-lasers"></canvas>
 </div>
 <a class="skip" href="#content">本文へ移動</a>
 <header class="header">
@@ -41,24 +42,9 @@
 <main id="content">
 <section id="home" class="hero" aria-labelledby="headline">
 <div class="master-display">
-<div class="master-rail"><span>MASTER DISPLAY</span><div class="master-leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span><span id="hero-channel">MONKEY</span></span></div>
 <div class="master-brand">
 <a class="stage-logo" href="#home" aria-label="ANIMALS ホーム"><img src="assets/official-logo.png" alt="" decoding="async" fetchpriority="high"></a>
-<p class="system-label">ANIMALS ORIGINAL DJ SYSTEM</p>
-</div>
-<div class="master-lineup">
-<figure data-performer="monkey" class="is-selected" style="--slot:0"><img src="assets/artists/monkey.webp" alt="" width="850" height="850" decoding="async"><figcaption>MONKEY</figcaption></figure>
-<figure data-performer="mouse" style="--slot:1"><img src="assets/artists/mouse.webp" alt="" width="850" height="850" decoding="async"><figcaption>MOUSE</figcaption></figure>
-<figure data-performer="hippo" style="--slot:2"><img src="assets/artists/hippo.webp" alt="" width="850" height="850" decoding="async"><figcaption>HIPPO</figcaption></figure>
-<figure data-performer="shiba" style="--slot:3"><img src="assets/artists/shiba.webp" alt="" width="850" height="850" decoding="async"><figcaption>DOG</figcaption></figure>
-<figure data-performer="cat" style="--slot:4"><img src="assets/artists/cat.webp" alt="" width="850" height="850" decoding="async"><figcaption>CAT</figcaption></figure>
-<figure data-performer="tanuki" style="--slot:5"><img src="assets/artists/tanuki.webp" alt="" width="850" height="850" decoding="async"><figcaption>RACCOON DOG</figcaption></figure>
-<figure data-performer="deer" style="--slot:6"><img src="assets/artists/deer.webp" alt="" width="850" height="850" decoding="async"><figcaption>DEER</figcaption></figure>
-</div>
-<div class="master-spectrum" aria-hidden="true"><i style="--bar:0;--height:20%"></i><i style="--bar:1;--height:29%"></i><i style="--bar:2;--height:41%"></i><i style="--bar:3;--height:66%"></i><i style="--bar:4;--height:37%"></i><i style="--bar:5;--height:52%"></i><i style="--bar:6;--height:78%"></i><i style="--bar:7;--height:91%"></i><i style="--bar:8;--height:67%"></i><i style="--bar:9;--height:51%"></i><i style="--bar:10;--height:76%"></i><i style="--bar:11;--height:33%"></i><i style="--bar:12;--height:62%"></i><i style="--bar:13;--height:83%"></i><i style="--bar:14;--height:55%"></i><i style="--bar:15;--height:98%"></i><i style="--bar:16;--height:66%"></i><i style="--bar:17;--height:81%"></i><i style="--bar:18;--height:55%"></i><i style="--bar:19;--height:74%"></i><i style="--bar:20;--height:63%"></i><i style="--bar:21;--height:100%"></i><i style="--bar:22;--height:56%"></i><i style="--bar:23;--height:77%"></i><i style="--bar:24;--height:88%"></i><i style="--bar:25;--height:56%"></i><i style="--bar:26;--height:38%"></i><i style="--bar:27;--height:62%"></i><i style="--bar:28;--height:44%"></i><i style="--bar:29;--height:70%"></i><i style="--bar:30;--height:36%"></i><i style="--bar:31;--height:58%"></i><i style="--bar:32;--height:48%"></i><i style="--bar:33;--height:28%"></i><i style="--bar:34;--height:43%"></i><i style="--bar:35;--height:23%"></i></div>
-<div class="master-actions">
-<h1 id="headline">FEEL THE SOUND. <em>UNLEASH THE WILD.</em></h1>
-<div class="hero-actions"><a class="pad primary" href="#artists">EXPLORE ARTISTS <span aria-hidden="true">↗</span></a><a class="pad secondary" href="#events">EVENTS <span aria-hidden="true">↘</span></a></div>
+<h1 id="headline">AWAKEN THE WILD WITHIN THE SOUND.</h1>
 </div>
 </div>
 </section>
@@ -113,6 +99,5 @@
 <section id="links" class="section listing"><div><h2>LINKS</h2><p class="subtitle">関連サイト・SNS</p></div><ul id="link-list"><li>公開準備中</li></ul></section>
 </main>
 <footer><a class="logo" href="#home"><img class="official-wordmark" src="assets/official-logo.png" alt="ANIMALS"></a><small>© ANIMALS</small><a href="#home" class="pad">BACK TO TOP ↑</a></footer>
-<div class="transition" aria-hidden="true"><div class="wave"></div></div>
 </body>
 </html>

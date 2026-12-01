@@ -10,7 +10,6 @@ const toggle = find('#fx-enabled');
 const level = find('#fx-level');
 const deckToggle = find('#deck-fx');
 const deckLevel = find('#deck-level');
-const transition = find('.transition');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 
 function fire(element) {
@@ -96,7 +95,6 @@ function markCurrent(id) {
   }
 }
 
-let transitionTimer;
 document.addEventListener('click', event => {
   const link = event.target.closest('a');
   if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -115,14 +113,6 @@ document.addEventListener('click', event => {
   }
   markCurrent(destination.id);
   fire(link);
-  if (!motion.matches) {
-    clearTimeout(transitionTimer);
-    transition.classList.remove('playing');
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      transition.classList.add('playing');
-      transitionTimer = setTimeout(() => transition.classList.remove('playing'), 540);
-    }));
-  }
 });
 
 if ('IntersectionObserver' in window) {
@@ -166,7 +156,6 @@ const jogRotor = find('.deck-jog-rotor');
 const artistDisc = find('#artist-disc');
 const audioStatus = find('#artist-audio-status');
 const artistArt = find('#artist-art');
-const lineup = [...document.querySelectorAll('[data-performer]')];
 let artRequest = 0;
 const artistStageLabel = find('#artist-stage-label');
 const signal = find('#signal-wave');
@@ -325,8 +314,6 @@ function selectArtist(index, animate = true) {
   }
   artistLabel.textContent = artist.symbol;
   artistDisc.setAttribute('aria-label', artist.symbol + 'の鳴き声を再生');
-  find('#hero-channel').textContent = artist.symbol;
-  for (const portrait of lineup) portrait.classList.toggle('is-selected', portrait.dataset.performer === artist.id);
   signalTime.textContent = '00:00';
   artistName.textContent = 'DJ - ' + artist.name;
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
