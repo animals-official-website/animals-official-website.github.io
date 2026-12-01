@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101012">
+<meta name="description" content="ANIMALS公式特設サイト。アーティスト、イベント、最新情報をチェック。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ANIMALS — Official Website">
+<meta property="og:description" content="FEEL THE SOUND. UNLEASH THE WILD.">
+<meta property="og:url" content="https://animals-official-website.github.io/">
+<meta property="og:image" content="https://animals-official-website.github.io/assets/hero.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://animals-official-website.github.io/">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+<title>ANIMALS — Official Website</title>
+</head>
+<body>
+<a class="skip" href="#content">本文へ移動</a>
+<header class="header">
+<a class="logo" href="#home" aria-label="ANIMALS ホーム"><img src="assets/mark.svg" alt="" width="32" height="32">ANIMALS</a>
+<button class="pad menu-toggle" aria-expanded="false" aria-controls="navigation" type="button">MENU</button>
+<nav id="navigation" aria-label="メインナビゲーション">
+<a href="#home" aria-current="location">HOME</a><a href="#about">ABOUT</a><a href="#artists">ARTISTS</a><a href="#events">EVENTS</a><a href="#news">NEWS</a><a href="#gallery">GALLERY</a><a href="#links">LINKS</a>
+</nav>
+<div class="fx">
+<button id="fx-toggle" class="pad" type="button" aria-expanded="false" aria-controls="fx-panel"><i></i> FX <span id="fx-state">OFF</span></button>
+<div id="fx-panel" hidden>
+<label><input type="checkbox" id="fx-enabled"> UI効果音</label>
+<label for="fx-level">FX LEVEL <output id="fx-value" for="fx-level">35%</output></label>
+<input type="range" id="fx-level" min="0" max="100" value="35">
+</div>
+</div>
+</header>
+<main id="content">
+<section id="home" class="hero" aria-labelledby="headline">
+<div class="hero-light" aria-hidden="true"></div>
+<div class="hero-inner">
+<p class="eyebrow"><span></span> ANIMALS OFFICIAL WEBSITE</p>
+<h1 id="headline">FEEL THE<br>SOUND.<br><em>UNLEASH<br>THE WILD.</em></h1>
+<div class="hero-actions"><a class="pad primary" href="#artists">EXPLORE ARTISTS <span aria-hidden="true">↗</span></a><a class="pad secondary" href="#events">EVENTS <span aria-hidden="true">↘</span></a></div>
+</div>
+<div class="hero-bottom" aria-hidden="true"><span>ANIMALS / SOUND SYSTEM</span><div class="wave"></div><div class="meter"></div></div>
+</section>
+<section id="about" class="section about"><div><h2>ABOUT</h2><p class="subtitle">ANIMALSについて</p></div><p class="about-copy">ANIMALSは、7種類の動物をシンボルとするDJグループ。アーティストやイベントの情報を、この公式サイトからお届けします。</p></section>
+<section id="artists" class="section">
+<h2>ARTISTS</h2><p class="subtitle">7つのシンボル</p>
+<div id="artist-tabs" class="artist-tabs" role="tablist" aria-label="アーティストのシンボル"></div>
+<div id="artist-panel" role="tabpanel" tabindex="0"><div><p id="artist-label" class="eyebrow"></p><h3 id="artist-name"></h3><p id="artist-bio"></p></div><div class="artist-graphic" aria-hidden="true"><div class="wave"></div></div></div>
+<noscript><p>カバ、サル、柴犬、ネコ、ネズミ、タヌキ、鹿</p></noscript>
+</section>
+<section id="events" class="section listing"><div><h2>EVENTS</h2><p class="subtitle">イベント情報</p></div><ul id="event-list"><li>公開中のイベント情報はありません。</li></ul></section>
+<section id="news" class="section listing"><div><h2>NEWS</h2><p class="subtitle">最新情報</p></div><ul id="news-list"><li>公開中のお知らせはありません。</li></ul></section>
+<section id="gallery" class="section"><h2>GALLERY</h2><p class="subtitle">ビジュアル</p><div id="gallery-list" class="gallery"></div></section>
+<section id="links" class="section listing"><div><h2>LINKS</h2><p class="subtitle">関連サイト・SNS</p></div><ul id="link-list"><li>公開準備中</li></ul></section>
+</main>
+<footer><a class="logo" href="#home"><img src="assets/mark.svg" width="28" height="28" alt="">ANIMALS</a><small>© ANIMALS</small><a href="#home" class="pad">BACK TO TOP ↑</a></footer>
+<div class="transition" aria-hidden="true"><div class="wave"></div></div>
+</body>
+</html>
