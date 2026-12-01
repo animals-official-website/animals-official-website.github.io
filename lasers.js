@@ -5,7 +5,72 @@ const context = canvas.getContext('2d');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const brand = document.querySelector('.master-brand');
 const logo = brand.querySelector('.stage-logo img');
-const openingDuration = 2500;
+const openingDuration = 2800;
+const logoWidth = 1459;
+const logoHeight = 408;
+// Regions and centerlines measured in the official PNG's pixel coordinates.
+const glyphs = [
+  { left: 0, right: 269, brush: 51, path: 'M50 253 L149 159 L246 253' },
+  { left: 269, right: 494, brush: 49, path: 'M302 242 V158 L449 230 V147' },
+  { left: 494, right: 581, brush: 35, path: 'M541 147 V242' },
+  { left: 581, right: 814, brush: 48, path: 'M625 242 V158 L705 224 L786 158 V242' },
+  { left: 814, right: 1051, brush: 51, path: 'M834 253 L933 159 L1031 253' },
+  { left: 1051, right: 1220, brush: 35, path: 'M1084 147 V230 H1204' },
+  { left: 1220, right: logoWidth, brush: 40, path: 'M1406 156 H1270 C1241 156 1241 192 1270 192 H1371 C1405 192 1405 231 1371 231 H1235' },
+];
+
+function svgElement(name, attributes) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+  return node;
+}
+
+function createLogoTrace() {
+  const overlay = svgElement('svg', {
+    class: 'logo-trace', viewBox: `0 0 ${logoWidth} ${logoHeight}`, 'aria-hidden': 'true',
+  });
+  const defs = svgElement('defs', {});
+  overlay.append(defs);
+  const traces = glyphs.map(({ left, right, brush, path }, index) => {
+    const clipId = `opening-glyph-${index}`;
+    const maskId = `opening-mask-${index}`;
+    const filterId = `opening-tint-${index}`;
+    const clip = svgElement('clipPath', { id: clipId });
+    clip.append(svgElement('rect', { x: left, y: 0, width: right - left, height: logoHeight }));
+
+    const mask = svgElement('mask', {
+      id: maskId, maskUnits: 'userSpaceOnUse', maskContentUnits: 'userSpaceOnUse',
+      x: left, y: 0, width: right - left, height: logoHeight,
+    });
+    // Match the beam endpoint to the leading edge of this butt-capped path.
+    const centerline = svgElement('path', {
+      d: path, fill: 'none', stroke: '#fff', 'stroke-width': brush, 'stroke-linejoin': 'round',
+      visibility: 'hidden',
+    });
+    const complete = svgElement('rect', {
+      x: left, y: 0, width: right - left, height: logoHeight, fill: '#fff', visibility: 'hidden',
+    });
+    mask.append(centerline, complete);
+
+    const filter = svgElement('filter', {
+      id: filterId, 'color-interpolation-filters': 'sRGB',
+      x: '0%', y: '0%', width: '100%', height: '100%',
+    });
+    const color = artists[index].color.slice(1);
+    const components = [0, 2, 4].map(offset => parseInt(color.slice(offset, offset + 2), 16) / 255);
+    const matrix = components.map(component => `${component * .2126} ${component * .7152} ${component * .0722} 0 0`);
+    filter.append(svgElement('feColorMatrix', { type: 'matrix', values: [...matrix, '0 0 0 1 0'].join(' ') }));
+    defs.append(clip, mask, filter);
+
+    overlay.append(svgElement('image', {
+      href: logo.currentSrc || logo.src, width: logoWidth, height: logoHeight,
+      'clip-path': `url(#${clipId})`, mask: `url(#${maskId})`, filter: `url(#${filterId})`,
+    }));
+    return { path: centerline, complete };
+  });
+  logo.after(overlay);
+  return { overlay, traces: traces.map(trace => ({ ...trace, length: trace.path.getTotalLength() })) };
+}
 const between = (min, max) => min + Math.random() * (max - min);
 
 const cueSpacing = 5.2;
@@ -41,6 +106,7 @@ if (context) {
   let openingStart;
   let openingFinished = false;
   let booted = false;
+  let logoTrace;
 
   function strokeBeam(x, y, endX, endY, color, intensity, core) {
     if (intensity <= 0 || ![x, y, endX, endY].every(Number.isFinite)) return;
@@ -110,40 +176,47 @@ if (context) {
     openingFinished = true;
     if (brand.hasAttribute('data-opening')) brand.dataset.openingComplete = '';
     brand.removeAttribute('data-opening');
-    for (const name of ['--logo-reveal', '--logo-trace', '--logo-peak', '--copy-reveal']) {
+    logoTrace?.overlay.remove();
+    logoTrace = undefined;
+    for (const name of ['--logo-white', '--logo-peak', '--copy-reveal']) {
       brand.style.removeProperty(name);
     }
   }
 
   function drawOpening(elapsed, seconds) {
-    const reveal = ease((elapsed - .28) / 1.37);
-    const release = ease((elapsed - 1.88) / .62);
-    const peak = ease((elapsed - 1.48) / .23) * (1 - ease((elapsed - 1.73) / .45));
-    brand.style.setProperty('--logo-reveal', (reveal * 107) + '%');
-    brand.style.setProperty('--logo-trace', ease((elapsed - .18) / .29) * (1 - ease((elapsed - 1.54) / .27)));
+    const release = ease((elapsed - 2.16) / .64);
+    const white = ease((elapsed - 1.91) / .52);
+    const peak = ease((elapsed - 1.73) / .21) * (1 - ease((elapsed - 1.95) / .49));
+    brand.style.setProperty('--logo-white', white);
     brand.style.setProperty('--logo-peak', peak);
-    brand.style.setProperty('--copy-reveal', ease((elapsed - 1.73) / .57));
+    brand.style.setProperty('--copy-reveal', ease((elapsed - 2.17) / .48));
 
     draw(seconds, false, release);
 
     const bounds = logo.getBoundingClientRect();
-    if (bounds.bottom < 0 || bounds.top > height) return;
+    const visible = bounds.bottom >= 0 && bounds.top <= height;
 
     fixtures.forEach((fixture, index) => {
       const { fromRight, color } = fixture;
-      const intensity = .63 * ease((elapsed - index * .035) / .36) * (1 - release);
-      if (intensity <= 0) return;
+      const { path, complete, length } = logoTrace.traces[index];
+      const localTime = elapsed - index * .022;
+      const traced = ease((localTime - .28) / 1.40);
+      const distance = traced * length;
+      path.setAttribute('visibility', traced > 0 ? 'visible' : 'hidden');
+      path.setAttribute('stroke-dasharray', traced >= 1 ? 'none' : `${distance} ${length}`);
+      complete.setAttribute('visibility', traced >= 1 ? 'visible' : 'hidden');
+
+      const intensity = .65 * ease(localTime / .3) * (1 - release);
+      if (!visible || intensity <= 0) return;
       const x = fromRight ? width : 0;
       const y = fixture.height * height;
-      const scanX = bounds.left + bounds.width * Math.min(.962, .036 + reveal * .923 + (index - 3) * .009);
-      const scanY = bounds.top + bounds.height * (.52 + (index - 3) * .026);
-      const converge = ease((elapsed - index * .032) / .42);
-      const aimX = x + (scanX - x) * converge;
-      const aimY = y + (scanY - y) * converge;
+      const point = path.getPointAtLength(distance);
+      const targetX = bounds.left + bounds.width * point.x / logoWidth;
+      const targetY = bounds.top + bounds.height * point.y / logoHeight;
+      const converge = ease(localTime / .28);
+      const aimX = x + (targetX - x) * converge;
+      const aimY = y + (targetY - y) * converge;
       strokeBeam(x, y, aimX, aimY, color, intensity, 2.3);
-      const tipX = x + (aimX - x) * .92;
-      const tipY = y + (aimY - y) * .92;
-      strokeBeam(tipX, tipY, aimX, aimY, '#f6fbff', intensity * .36, 2.3);
     });
   }
 
@@ -245,8 +318,12 @@ if (context) {
   else motion.addListener(sync);
   function boot() {
     booted = true;
-    if (!motion.matches && !document.hidden && logo.naturalWidth) brand.dataset.opening = '';
-    else finishOpening();
+    if (!motion.matches && !document.hidden && logo.naturalWidth) {
+      logoTrace = createLogoTrace();
+      brand.dataset.opening = '';
+    } else {
+      finishOpening();
+    }
     resize();
   }
 

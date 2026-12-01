@@ -403,20 +403,19 @@ body { isolation: isolate; background: #090b0e; }
   .master-brand[data-opening] .stage-logo,
   .master-brand[data-opening-complete] .stage-logo { animation: none; }
   .master-brand[data-opening] .stage-logo img {
-    animation: none;
-    -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--logo-reveal, 0%) - 4%), transparent var(--logo-reveal, 0%));
-    mask-image: linear-gradient(90deg, #000 calc(var(--logo-reveal, 0%) - 4%), transparent var(--logo-reveal, 0%));
-    filter: drop-shadow(0 0 calc(5px + 16px * var(--logo-peak, 0)) #e0efffa8);
+    animation: none; opacity: var(--logo-white, 0);
+    filter: drop-shadow(0 0 calc(5px + 15px * var(--logo-peak, 0)) #e0efffa8);
   }
-  .master-brand[data-opening] .stage-logo::before {
-    animation: none; opacity: var(--logo-trace, 0);
-    background: linear-gradient(90deg, transparent calc(var(--logo-reveal, 0%) - 12%),
-      #77baff calc(var(--logo-reveal, 0%) - 8%), #fff calc(var(--logo-reveal, 0%) - 4%),
-      #ff91ce calc(var(--logo-reveal, 0%) - 1%), transparent var(--logo-reveal, 0%));
+  .master-brand[data-opening] .stage-logo::before,
+  .master-brand[data-opening] .stage-logo::after { visibility: hidden; }
+  .master-brand[data-opening] .logo-trace {
+    position: absolute; inset: 0; width: 100%; height: auto; overflow: visible;
+    pointer-events: none;
+    filter: drop-shadow(0 0 calc(2px + 10px * var(--logo-peak, 0)) #fff7);
   }
-  .master-brand[data-opening] .stage-logo::after {
-    animation: none; opacity: var(--logo-peak, 0);
-    background: linear-gradient(95deg, #77baff, #fff 35%, #fff 65%, #ff91ce);
-  }
+  .logo-trace image { opacity: calc(1 - var(--logo-white, 0)); }
   .master-brand[data-opening] h1 { opacity: var(--copy-reveal, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-trace { display: none; }
 }
