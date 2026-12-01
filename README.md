@@ -30,6 +30,15 @@ GitHub Pages 用の入口はルートの `index.html` です。依存関係の�
 
 `python3 scripts/build_pages.py _site` で公開用ファイルを生成できます。出力先には新規または空のディレクトリを指定してください。CSS、JS、画像、WAVは内容のSHA-256をファイル名に含めます。依存先のURLを書き換えた後で参照元もハッシュ化するため、更新の影響を受けるファイルだけURLが変わります。
 
-PRではビルドと検証のみ実行します。公開する場合は、公開元が **GitHub Actions** に設定された環境で、`main` の **Build and deploy hashed Pages assets** ワークフローを手動実行します。公開元がブランチ方式の場合は別途設定の切り替えが必要です。ワークフローでは設定を変更しません。
+PRではビルドと検証を実行します。公開元の切り替え後は、`feat/initial-official-website` へのpushでビルド・検証・公開を実行します。公開元がブランチ方式の間は、ワークフローからの公開をスキップします。既存のブランチ方式による公開は、その設定に従います。
+
+### 初回公開
+
+1. **Settings → Environments → github-pages → Deployment branches and tags** で、ブランチを制限している場合は `feat/initial-official-website` のデプロイを許可します。環境に承認者が設定されている場合は、公開ジョブが承認を待ちます。
+2. **Settings → Pages → Build and deployment → Source** で **GitHub Actions** を選択します。
+3. **Actions → Build and deploy hashed Pages assets** で、公開ブランチの最新コミットに対応するpush実行を開き、**Re-run all jobs** を選択します。新しいpushでも公開できます。
+4. デプロイの完了後に [公式サイト](https://animals-official-website.github.io/) を開き、CSS・JS・画像・WAVのURLにハッシュが付いていることを確認します。
+
+`workflow_dispatch` も受け付けます。GitHubが **Run workflow** を表示するには、同じワークフローファイルが既定ブランチ上に存在する必要があります。手動起動できる場合は `feat/initial-official-website` を選択してください。公開ブランチだけにワークフローがある間は、対象push実行の再実行が手動公開手段です。
 
 入口の `index.html` は同じURLで配信されます。ブラウザーやCDNが新しいHTMLを取得すると、更新されたファイルは新しいURLで読み込まれます。HTMLの再検証時期はGitHub Pagesの配信設定に従います。
