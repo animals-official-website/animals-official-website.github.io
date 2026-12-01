@@ -166,7 +166,7 @@ const jogRotor = find('.deck-jog-rotor');
 const artistDisc = find('#artist-disc');
 const audioStatus = find('#artist-audio-status');
 const artistArt = find('#artist-art');
-const heroArt = find('#hero-art');
+const lineup = [...document.querySelectorAll('[data-performer]')];
 let artRequest = 0;
 const artistStageLabel = find('#artist-stage-label');
 const signal = find('#signal-wave');
@@ -310,13 +310,12 @@ function selectArtist(index, animate = true) {
     nextImage.src = artist.image;
     nextImage.decode().then(() => {
       if (request !== artRequest) return;
-      artistArt.src = heroArt.src = nextImage.src;
+      artistArt.src = nextImage.src;
       if (animate && !motion.matches) {
         imageReveal = artistArt.animate([
           { opacity: .28, transform: 'scale(.94)', filter: 'blur(6px)' },
           { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' },
         ], { duration: 510, easing: 'cubic-bezier(.19,1,.22,1)' });
-        heroArt.animate([{ opacity: .22 }, { opacity: 1 }], { duration: 430, easing: 'ease-out' });
       }
     }).catch(() => {
       if (request !== artRequest) return;
@@ -327,6 +326,7 @@ function selectArtist(index, animate = true) {
   artistLabel.textContent = artist.symbol;
   artistDisc.setAttribute('aria-label', artist.symbol + 'の鳴き声を再生');
   find('#hero-channel').textContent = artist.symbol;
+  for (const portrait of lineup) portrait.classList.toggle('is-selected', portrait.dataset.performer === artist.id);
   signalTime.textContent = '00:00';
   artistName.textContent = 'DJ - ' + artist.name;
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
