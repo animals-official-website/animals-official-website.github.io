@@ -5,18 +5,23 @@ const context = canvas.getContext('2d');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const brand = document.querySelector('.master-brand');
 const logo = brand.querySelector('.stage-logo img');
-const openingDuration = 2800;
+const openingDuration = 3000;
+const traceStart = .28;
+const traceDuration = 1.40;
+const traceStagger = .022;
+const beamFadeDuration = .20;
+const colorHold = .24;
 const logoWidth = 1459;
 const logoHeight = 408;
 // Regions and centerlines measured in the official PNG's pixel coordinates.
 const glyphs = [
-  { left: 0, right: 269, brush: 51, path: 'M50 253 L149 159 L246 253' },
-  { left: 269, right: 494, brush: 49, path: 'M302 242 V158 L449 230 V147' },
-  { left: 494, right: 581, brush: 35, path: 'M541 147 V242' },
-  { left: 581, right: 814, brush: 48, path: 'M625 242 V158 L705 224 L786 158 V242' },
-  { left: 814, right: 1051, brush: 51, path: 'M834 253 L933 159 L1031 253' },
-  { left: 1051, right: 1220, brush: 35, path: 'M1084 147 V230 H1204' },
-  { left: 1220, right: logoWidth, brush: 40, path: 'M1406 156 H1270 C1241 156 1241 192 1270 192 H1371 C1405 192 1405 231 1371 231 H1235' },
+  { left: 0, right: 269, brush: 51, path: 'M70 236 L149 159 L226 236' },
+  { left: 269, right: 494, brush: 49, path: 'M302 235 V158 L449 230 V153' },
+  { left: 494, right: 581, brush: 35, path: 'M541 153 V236' },
+  { left: 581, right: 814, brush: 48, path: 'M625 236 V158 L705 224 L786 158 V236' },
+  { left: 814, right: 1051, brush: 51, path: 'M854 236 L933 159 L1010 236' },
+  { left: 1051, right: 1220, brush: 35, path: 'M1084 153 V230 H1197' },
+  { left: 1220, right: logoWidth, brush: 40, path: 'M1400 156 H1270 C1241 156 1241 192 1270 192 H1371 C1405 192 1405 231 1371 231 H1242' },
 ];
 
 function svgElement(name, attributes) {
@@ -183,13 +188,43 @@ if (context) {
     }
   }
 
+  function strokeOpeningBeam(x, y, tipX, tipY, color, intensity) {
+    const dx = tipX - x;
+    const dy = tipY - y;
+    const length = Math.hypot(dx, dy);
+    if (!Number.isFinite(length) || length < .1 || intensity <= 0) return;
+
+    const tipLength = Math.min(14, length * .4);
+    const taperX = tipX - dx / length * tipLength;
+    const taperY = tipY - dy / length * tipLength;
+    const core = 2.3;
+    strokeBeam(x, y, taperX, taperY, color, intensity, core);
+
+    // End each glow layer in the same point, without a Canvas gradient.
+    context.fillStyle = color;
+    for (const [widthFactor, opacity] of [[4.9, .10], [2.6, .24], [1, 1]]) {
+      const radius = core * widthFactor / 2;
+      const normalX = -dy / length * radius;
+      const normalY = dx / length * radius;
+      const tip = new Path2D();
+      tip.moveTo(taperX + normalX, taperY + normalY);
+      tip.lineTo(tipX, tipY);
+      tip.lineTo(taperX - normalX, taperY - normalY);
+      tip.closePath();
+      context.globalAlpha = intensity * opacity;
+      context.fill(tip);
+    }
+  }
+
   function drawOpening(elapsed, seconds) {
-    const release = ease((elapsed - 2.16) / .64);
-    const white = ease((elapsed - 1.91) / .52);
-    const peak = ease((elapsed - 1.73) / .21) * (1 - ease((elapsed - 1.95) / .49));
+    const lastBeamOff = traceStart + traceDuration + (glyphs.length - 1) * traceStagger + beamFadeDuration;
+    const whiteStart = lastBeamOff + colorHold;
+    const white = ease((elapsed - whiteStart) / .44);
+    const glow = ease((elapsed - lastBeamOff + .07) / .19) * (1 - ease((elapsed - whiteStart) / .44));
+    const release = ease((elapsed - 2.54) / .46);
     brand.style.setProperty('--logo-white', white);
-    brand.style.setProperty('--logo-peak', peak);
-    brand.style.setProperty('--copy-reveal', ease((elapsed - 2.17) / .48));
+    brand.style.setProperty('--logo-peak', glow);
+    brand.style.setProperty('--copy-reveal', ease((elapsed - 2.62) / .36));
 
     draw(seconds, false, release);
 
@@ -199,24 +234,26 @@ if (context) {
     fixtures.forEach((fixture, index) => {
       const { fromRight, color } = fixture;
       const { path, complete, length } = logoTrace.traces[index];
-      const localTime = elapsed - index * .022;
-      const traced = ease((localTime - .28) / 1.40);
+      const localTime = elapsed - index * traceStagger;
+      const traced = ease((localTime - traceStart) / traceDuration);
       const distance = traced * length;
       path.setAttribute('visibility', traced > 0 ? 'visible' : 'hidden');
       path.setAttribute('stroke-dasharray', traced >= 1 ? 'none' : `${distance} ${length}`);
       complete.setAttribute('visibility', traced >= 1 ? 'visible' : 'hidden');
 
-      const intensity = .65 * ease(localTime / .3) * (1 - release);
+      const fade = ease((localTime - traceStart - traceDuration) / beamFadeDuration);
+      const intensity = .65 * ease(localTime / .3) * (1 - fade);
       if (!visible || intensity <= 0) return;
       const x = fromRight ? width : 0;
       const y = fixture.height * height;
-      const point = path.getPointAtLength(distance);
+      // During its fade, the tip eases back a short distance along the letter.
+      const point = path.getPointAtLength(distance - fade * 9);
       const targetX = bounds.left + bounds.width * point.x / logoWidth;
       const targetY = bounds.top + bounds.height * point.y / logoHeight;
-      const converge = ease(localTime / .28);
+      const converge = ease(localTime / traceStart);
       const aimX = x + (targetX - x) * converge;
       const aimY = y + (targetY - y) * converge;
-      strokeBeam(x, y, aimX, aimY, color, intensity, 2.3);
+      strokeOpeningBeam(x, y, aimX, aimY, color, intensity);
     });
   }
 
