@@ -332,9 +332,13 @@ function selectArtist(index, animate = true) {
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
   artistBio.textContent = [artist.bio, availability].filter(Boolean).join(' · ');
   const multiline = artistBio.textContent.includes('\n');
-  artistBio.classList.toggle('artist-bio-full', multiline);
-  if (multiline) artistTabs.after(artistBio);
-  else audioStatus.before(artistBio);
+  artistBio.parentElement.classList.toggle('has-long-bio', multiline);
+  if (multiline) {
+    artistBio.tabIndex = 0;
+    artistBio.scrollTop = 0;
+  } else {
+    artistBio.removeAttribute('tabindex');
+  }
 }
 tabs.forEach((tab, index) => {
   tab.addEventListener('click', () => {
