@@ -25,3 +25,11 @@ GitHub Pages 用の入口はルートの `index.html` です。依存関係の�
 鳴き声の採用状況、出典、ライセンスは [音源台帳](assets/sounds/README.md) を参照してください。
 
 公式ロゴは提供PNGの透明な外側余白を除き、`assets/official-logo.png` に収録しています。アーティスト画像は提供PNGの正方形全体を縮小し、`assets/artists/` にWebPで保存しています。表示する画像は `content.js` の `artists` に設定しています。
+
+## GitHub Pagesのキャッシュ対策
+
+`python3 scripts/build_pages.py _site` で公開用ファイルを生成できます。出力先には新規または空のディレクトリを指定してください。CSS、JS、画像、WAVは内容のSHA-256をファイル名に含めます。依存先のURLを書き換えた後で参照元もハッシュ化するため、更新の影響を受けるファイルだけURLが変わります。
+
+PRではビルドと検証のみ実行します。公開する場合は、公開元が **GitHub Actions** に設定された環境で、`main` の **Build and deploy hashed Pages assets** ワークフローを手動実行します。公開元がブランチ方式の場合は別途設定の切り替えが必要です。ワークフローでは設定を変更しません。
+
+入口の `index.html` は同じURLで配信されます。ブラウザーやCDNが新しいHTMLを取得すると、更新されたファイルは新しいURLで読み込まれます。HTMLの再検証時期はGitHub Pagesの配信設定に従います。
