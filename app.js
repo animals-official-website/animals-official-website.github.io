@@ -1,5 +1,5 @@
 import { artists, events, news, gallery, links } from './content.js';
-import { getSettings, updateSettings, playCall } from './audio.js';
+import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall } from './audio.js';
 
 const find = selector => document.querySelector(selector);
 const menuButton = find('.menu-toggle');
@@ -52,6 +52,7 @@ fxButton.addEventListener('click', () => {
 });
 toggle.addEventListener('change', () => {
   updateSettings({ enabled: toggle.checked });
+  if (toggle.checked) void unlockAudio()?.catch(() => {});
   syncFx();
   fire(fxButton);
 });
@@ -168,8 +169,7 @@ function pulseStage() {
 }
 
 function audition(index) {
-  pulseStage();
-  playCall(artists[index]?.sound, pulseStage);
+  if (!playCall(artists[index]?.sound, pulseStage)) pulseStage();
 }
 
 const heroLogo = find('.stage-logo');
@@ -273,6 +273,7 @@ tabs.forEach((tab, index) => {
   });
 });
 if (tabs.length) selectArtist(0, false);
+preloadCalls(artists.map(artist => artist.sound));
 artistName.addEventListener('click', () => {
   fire(artistName);
   audition(selected);

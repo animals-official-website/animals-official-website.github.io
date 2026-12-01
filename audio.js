@@ -10,10 +10,83 @@ try {
   // Audio settings are still usable for the current visit.
 }
 
-let player;
 let context;
+let decoder;
 let volume;
+let active;
 let playRequest = 0;
+const decoded = new Map();
+const pending = new Map();
+
+function stopCall() {
+  if (!active) return;
+  const source = active;
+  active = undefined;
+  source.stop();
+  source.disconnect();
+}
+
+function loadCall(url) {
+  if (decoded.has(url)) return Promise.resolve(decoded.get(url));
+  if (pending.has(url)) return pending.get(url);
+
+  const task = (async () => {
+    // Offline decoding requires neither a playback context nor a user gesture.
+    const OfflineEngine = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    decoder ??= OfflineEngine ? new OfflineEngine(1, 1, 48000) : context;
+    if (!decoder) throw new Error('Audio decoding is unavailable');
+
+    const response = await fetch(url, { priority: 'low' });
+    if (!response.ok) throw new Error(`Audio request failed (${response.status})`);
+    const bytes = await response.arrayBuffer();
+    const buffer = await new Promise((resolve, reject) => {
+      const decoding = decoder.decodeAudioData(bytes, resolve, reject);
+      decoding?.catch(reject);
+    });
+    decoded.set(url, buffer);
+    return buffer;
+  })().finally(() => pending.delete(url));
+
+  pending.set(url, task);
+  return task;
+}
+
+export function preloadCalls(paths) {
+  const urls = [...new Set(paths.filter(Boolean).map(path => new URL(path, document.baseURI).href))];
+  function afterPaint(callback) {
+    if (window.requestIdleCallback) window.requestIdleCallback(callback, { timeout: 1500 });
+    else window.setTimeout(callback, 150);
+  }
+  function next() {
+    const url = urls.shift();
+    if (!url) return;
+    afterPaint(() => {
+      void loadCall(url).catch(() => {
+        // A failed preload can be retried when the artist is selected.
+      }).finally(next);
+    });
+  }
+  if (document.readyState === 'complete') next();
+  else window.addEventListener('load', next, { once: true });
+}
+
+export function unlockAudio() {
+  try {
+    if (!context) {
+      const AudioEngine = window.AudioContext || window.webkitAudioContext;
+      if (!AudioEngine) return;
+      context = new AudioEngine();
+      volume = context.createGain();
+      volume.gain.value = settings.level / 100;
+      volume.connect(context.destination);
+    }
+    // Called directly in a user gesture, before awaiting any asset reads.
+    if (context.state !== 'running') return context.resume();
+    return Promise.resolve();
+  } catch (error) {
+    return Promise.reject(error);
+  }
+}
 
 export function getSettings() {
   return { ...settings };
@@ -23,7 +96,7 @@ export function updateSettings(next) {
   settings = { ...settings, ...next };
   if (!settings.enabled || settings.level === 0) {
     playRequest++;
-    player?.pause();
+    stopCall();
   }
   if (volume) volume.gain.value = settings.level / 100;
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session-only settings. */ }
@@ -31,32 +104,36 @@ export function updateSettings(next) {
 
 export function playCall(path, onPlaying) {
   const request = ++playRequest;
-  player?.pause();
-  if (!settings.enabled || settings.level === 0 || !path) return;
+  stopCall();
+  if (!settings.enabled || settings.level === 0 || !path) return false;
 
-  try {
-    if (!player) {
-      const AudioEngine = window.AudioContext || window.webkitAudioContext;
-      if (!AudioEngine) return;
-      context = new AudioEngine();
-      const audio = new Audio();
-      const source = context.createMediaElementSource(audio);
-      volume = context.createGain();
-      source.connect(volume);
-      volume.connect(context.destination);
-      player = audio;
-    }
+  const resumed = unlockAudio();
+  if (!resumed) return false;
+  const url = new URL(path, document.baseURI).href;
 
-    if (context.state !== 'running') void context.resume().catch(() => {});
-    volume.gain.value = settings.level / 100;
-    const url = new URL(path, document.baseURI).href;
-    if (player.src !== url) player.src = url;
-    player.currentTime = 0;
-    // Both resume and play run inside the user's gesture for mobile browsers.
-    void player.play().then(() => {
-      if (request === playRequest && !player.paused) onPlaying?.();
-    }).catch(() => {});
-  } catch {
-    // Audio failure leaves artist navigation usable.
+  function start(buffer) {
+    if (request !== playRequest || !settings.enabled || !settings.level) return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(volume);
+    source.onended = () => {
+      source.disconnect();
+      if (active === source) active = undefined;
+    };
+    source.start();
+    active = source;
+    onPlaying?.();
   }
+
+  const ready = decoded.get(url);
+  if (ready && context.state === 'running') {
+    start(ready);
+  } else {
+    void Promise.all([resumed, ready ?? loadCall(url)])
+      .then(([, buffer]) => start(buffer))
+      .catch(() => {
+        // A failed audio request leaves artist navigation usable.
+      });
+  }
+  return true;
 }
