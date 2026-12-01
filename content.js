@@ -4,7 +4,9 @@
 export const artists = [
   { id: 'monkey', image: 'assets/artists/monkey.webp', sound: 'assets/sounds/サル鳴き声.wav', symbol: 'MONKEY', name: '音猿', color: '#ffe052', bio: 'MONKEYをシンボルとするANIMALSのDJ。' },
   { id: 'mouse', image: 'assets/artists/mouse.webp', sound: 'assets/sounds/ネズミ鳴き声.wav', symbol: 'MOUSE', name: 'Jerry', color: '#77baff', bio: `国内で数多のクラブ現場を経験し、現在は海外を中心に活動するオールジャンルDJ。
-ジャンルという概念に縛られることなく、多彩な音楽を自在に操る。本人にとってジャンルの壁は、どうやら存在しないらしい。
+
+ジャンルという概念に縛られることなく、多彩な音楽を自由自在に操る🗽
+本人にとってジャンルの壁は、どうやら存在しないらしい。
 
 「All in Music, Play the World」をモットーに掲げ、追求するのは、まるでテーマパークを訪れたかのようなワクワク感と、全身を震わせる圧倒的な迫力の爆音。
 ジェットコースターのような予測不能の展開で、聴く者を耳から非日常の世界へと連れ去っていく。
