@@ -42,7 +42,26 @@ J-POP、懐かしのアニソン、HIP HOP、REGGAE、J-ROCKなど、幅広い�
 
 それが、ゆーCというスタイルである。` },
   { id: 'shiba', image: 'assets/artists/shiba.webp', sound: 'assets/sounds/イヌ鳴き声.wav', symbol: 'DOG', name: 'Naoya', color: '#bd9aff', bio: 'DOG（柴犬）をシンボルとするANIMALSのDJ。' },
-  { id: 'cat', image: 'assets/artists/cat.webp', sound: 'assets/sounds/ネコ鳴き声.wav', symbol: 'CAT', name: 'Tiffany', color: '#ff91ce', bio: 'CATをシンボルとするANIMALSのDJ。' },
+  { id: 'cat', image: 'assets/artists/cat.webp', sound: 'assets/sounds/ネコ鳴き声.wav', symbol: 'CAT', name: 'Tiffany', color: '#ff91ce', bio: `子育てもそろそろ卒業。
+少しは落ち着くかと思いきや、今度はDJの世界に夢中。第二の青春が幕開けか。
+
+Progressive HouseやBig Roomをこよなく愛し、近頃はBreakbeatsやHip Hopにも手を伸ばす。好きな音楽は増える一方、音楽に関しては、どうも欲張りらしい。
+
+DJとして大切にしているのは、選曲と曲が織りなすストーリー。
+ただ盛り上げるだけではなく、聴く人の心まで動かすようなMIXを追求し続ける。
+人生、それなりに山あり谷あり。
+笑い話にできることも、まだ笑い話にはできないことも、今となってはすべてが人生とMIXのエッセンス。
+
+そんな人生経験のスパイスを隠し味に、大胆さと繊細さ、ちょっとした色気と遊び心を織り交ぜた、味わい深い大人のMIXを目指す。
+
+年齢相応の落ち着きも悪くない。
+もっとも、好きな音が鳴り始めれば、大人の余裕はどこへやら。
+
+まさに精神年齢とBPMは反比例。
+好奇心は旺盛、フットワークは軽め、低音は重め。
+
+人生楽しんだもの勝ち。
+LIVE YOUR DREAM💋` },
   { id: 'tanuki', image: 'assets/artists/tanuki.webp', sound: 'assets/sounds/タヌキ鳴き声.wav', symbol: 'RACCOON DOG', name: 'KAzoo', color: '#ff777c', bio: 'RACCOON DOG（タヌキ）をシンボルとするANIMALSのDJ。' },
   { id: 'deer', image: 'assets/artists/deer.webp', sound: 'assets/sounds/シカ鳴き声.wav', symbol: 'DEER', name: '裕山', color: '#ffad60', bio: 'DEERをシンボルとするANIMALSのDJ。' },
 ];
