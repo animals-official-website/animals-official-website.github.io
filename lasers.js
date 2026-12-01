@@ -36,23 +36,73 @@ const particles = Array.from({ length: 12 }, (_, index) => ({
 }));
 
 if (context) {
-  let width, height, extent, frame;
+  let width, height, scaleX, scaleY, extent, frame;
   let previous = -Infinity;
   let openingStart;
   let openingFinished = false;
   let booted = false;
 
-  function strokeBeam(color, intensity, core) {
+  function strokeBeam(x, y, endX, endY, color, intensity, core) {
+    if (intensity <= 0 || ![x, y, endX, endY].every(Number.isFinite)) return;
+    if (Math.hypot(endX - x, endY - y) < .1) return;
+
+    const line = new Path2D();
+    line.moveTo(x, y);
+    line.lineTo(endX, endY);
     context.strokeStyle = color;
     context.globalAlpha = intensity * .10;
     context.lineWidth = core * 4.9;
-    context.stroke();
+    context.stroke(line);
     context.globalAlpha = intensity * .24;
     context.lineWidth = core * 2.6;
-    context.stroke();
+    context.stroke(line);
     context.globalAlpha = intensity;
     context.lineWidth = core;
-    context.stroke();
+    context.stroke(line);
+  }
+
+  function drawFan(x, y, angle, opening, color, intensity) {
+    if (intensity <= 0) return;
+    const far = extent * .72;
+    const ax = Math.cos(angle - opening) * far;
+    const ay = Math.sin(angle - opening) * far;
+    const bx = Math.cos(angle + opening) * far;
+    const by = Math.sin(angle + opening) * far;
+    const middleX = Math.cos(angle) * far;
+    const middleY = Math.sin(angle) * far;
+    const projection = ((ax + bx) * middleX + (ay + by) * middleY) / (2 * far * far);
+    const strips = 16;
+    context.fillStyle = color;
+
+    // Solid-color slices keep the transparent end in the same hue and avoid
+    // handing animated, oversize gradient fills to the Canvas compositor.
+    for (let i = 0; i < strips; i++) {
+      const inner = i / strips;
+      const outer = (i + 1) / strips;
+      const center = (inner + outer) * .5;
+      const projected = center * projection;
+      const strip = new Path2D();
+      strip.moveTo(x + ax * inner, y + ay * inner);
+      strip.lineTo(x + ax * outer, y + ay * outer);
+      strip.lineTo(x + bx * outer, y + by * outer);
+      strip.lineTo(x + bx * inner, y + by * inner);
+      strip.closePath();
+      context.globalAlpha = intensity * (1 - projected);
+      context.fill(strip);
+    }
+  }
+
+  function startFrame() {
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+    context.globalCompositeOperation = 'source-over';
+    context.globalAlpha = 1;
+    context.strokeStyle = '#000';
+    context.fillStyle = '#000';
+    context.lineWidth = 1;
+    context.lineCap = 'butt';
+    context.beginPath();
   }
 
   function finishOpening() {
@@ -90,20 +140,16 @@ if (context) {
       const converge = ease((elapsed - index * .032) / .42);
       const aimX = x + (scanX - x) * converge;
       const aimY = y + (scanY - y) * converge;
-      const beam = context.createLinearGradient(x, y, aimX, aimY);
-      beam.addColorStop(0, color);
-      beam.addColorStop(.87, color);
-      beam.addColorStop(1, '#f6fbff');
-
-      context.beginPath();
-      context.moveTo(x, y);
-      context.lineTo(aimX, aimY);
-      strokeBeam(beam, intensity, 2.3);
+      strokeBeam(x, y, aimX, aimY, color, intensity, 2.3);
+      const tipX = x + (aimX - x) * .92;
+      const tipY = y + (aimY - y) * .92;
+      strokeBeam(tipX, tipY, aimX, aimY, '#f6fbff', intensity * .36, 2.3);
     });
   }
 
   function draw(seconds, still = false, gain = 1) {
-    context.clearRect(0, 0, width, height);
+    startFrame();
+    if (width <= 0 || height <= 0) return;
     fixtures.forEach((fixture, index) => {
       const { fromRight, phase, rate, spread, travel, fanRate, color } = fixture;
       const cueTime = ((seconds + cueSpacing * 2 - index * cueSpacing) % cycle + cycle) % cycle;
@@ -119,19 +165,7 @@ if (context) {
       const intensity = (still ? .18 : .28 + .11 * Math.sin(seconds * rate + phase)) * envelope * gain;
       const opening = spread * (.15 + fan * .85);
       if (!still && index % 2 === 0) {
-        const angle = toward + tilt;
-        const far = extent * .72;
-        const beam = context.createLinearGradient(x, y, x + Math.cos(angle) * far, y + Math.sin(angle) * far);
-        beam.addColorStop(0, color);
-        beam.addColorStop(1, 'transparent');
-        context.beginPath();
-        context.moveTo(x, y);
-        context.lineTo(x + Math.cos(angle - opening) * far, y + Math.sin(angle - opening) * far);
-        context.lineTo(x + Math.cos(angle + opening) * far, y + Math.sin(angle + opening) * far);
-        context.closePath();
-        context.fillStyle = beam;
-        context.globalAlpha = envelope * fan * .042 * gain;
-        context.fill();
+        drawFan(x, y, toward + tilt, opening, color, envelope * fan * .042 * gain);
       }
 
       for (let lane = -2; lane <= 2; lane++) {
@@ -139,10 +173,8 @@ if (context) {
         const strength = lane === 0 ? 1 : ease(outerLane ? (fan - .80) / .20 : (fan - .16) / .72);
         if (strength <= .02) continue;
         const angle = toward + tilt + lane * opening;
-        context.beginPath();
-        context.moveTo(x, y);
-        context.lineTo(x + Math.cos(angle) * extent, y + Math.sin(angle) * extent);
-        strokeBeam(color, intensity * strength, lane === 0 ? 3.1 : 2);
+        strokeBeam(x, y, x + Math.cos(angle) * extent, y + Math.sin(angle) * extent,
+          color, intensity * strength, lane === 0 ? 3.1 : 2);
       }
     });
 
@@ -153,11 +185,11 @@ if (context) {
         const perspective = (Math.sin(drift * .8) + 1) / 2;
         const px = (x + Math.cos(drift) * depth * .14) * width;
         const py = (y + Math.sin(drift * .73) * depth * .17) * height;
-        context.beginPath();
-        context.arc(px, py, .38 + depth * perspective * .75, 0, Math.PI * 2);
+        const dot = new Path2D();
+        dot.arc(px, py, .38 + depth * perspective * .75, 0, Math.PI * 2);
         context.globalAlpha = (.08 + perspective * .22) * depth * gain;
         context.fillStyle = color;
-        context.fill();
+        context.fill(dot);
       }
     }
   }
@@ -198,9 +230,12 @@ if (context) {
     height = canvas.clientHeight;
     extent = Math.hypot(width, height) * 1.65;
     const density = Math.min(devicePixelRatio || 1, 1.75);
-    canvas.width = Math.round(width * density);
-    canvas.height = Math.round(height * density);
-    context.setTransform(density, 0, 0, density, 0, 0);
+    const pixelsWide = Math.max(1, Math.round(width * density));
+    const pixelsHigh = Math.max(1, Math.round(height * density));
+    if (canvas.width !== pixelsWide) canvas.width = pixelsWide;
+    if (canvas.height !== pixelsHigh) canvas.height = pixelsHigh;
+    scaleX = pixelsWide / Math.max(1, width);
+    scaleY = pixelsHigh / Math.max(1, height);
     sync();
   }
 
