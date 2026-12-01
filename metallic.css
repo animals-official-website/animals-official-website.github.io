@@ -224,6 +224,10 @@ body { background: radial-gradient(ellipse at 50% 0, #292a2b, #101112 60rem); }
 }
 #artist-label { width: fit-content; color: var(--cue); transition: color .52s ease; }
 #artist-bio { margin: 14px 0 0; color: #b7bdc1; font-size: clamp(12px, 1.3vw, 15px); max-width: 34ch; line-height: 1.8; }
+#artist-bio.artist-bio-full {
+  grid-column: 1 / -1; max-width: min(100%, 48em);
+  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.85;
+}
 .artist-stage {
   position: relative; isolation: isolate;
   width: min(100%, 390px); aspect-ratio: 1;

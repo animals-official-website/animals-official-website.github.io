@@ -331,6 +331,10 @@ function selectArtist(index, animate = true) {
   artistName.textContent = 'DJ - ' + artist.name;
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
   artistBio.textContent = [artist.bio, availability].filter(Boolean).join(' · ');
+  const multiline = artistBio.textContent.includes('\n');
+  artistBio.classList.toggle('artist-bio-full', multiline);
+  if (multiline) panel.append(artistBio);
+  else audioStatus.before(artistBio);
 }
 tabs.forEach((tab, index) => {
   tab.addEventListener('click', () => {

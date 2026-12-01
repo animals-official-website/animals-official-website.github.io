@@ -1,9 +1,24 @@
-// bio は仮プロフィール。正式な紹介文が決まり次第更新する。
+// bio はプロフィール。長文はテンプレートリテラルで改行を記述できます。
 // 確定した情報をここに追加します。表示順は配列の順序です。
 // sound は確認済みのローカル音源への相対パス。出典・ライセンスは assets/sounds/README.md に記録。
 export const artists = [
   { id: 'monkey', image: 'assets/artists/monkey.webp', sound: 'assets/sounds/サル鳴き声.wav', symbol: 'MONKEY', name: '音猿', color: '#ffe052', bio: 'MONKEYをシンボルとするANIMALSのDJ。' },
-  { id: 'mouse', image: 'assets/artists/mouse.webp', sound: 'assets/sounds/ネズミ鳴き声.wav', symbol: 'MOUSE', name: 'Jerry', color: '#77baff', bio: 'MOUSEをシンボルとするANIMALSのDJ。' },
+  { id: 'mouse', image: 'assets/artists/mouse.webp', sound: 'assets/sounds/ネズミ鳴き声.wav', symbol: 'MOUSE', name: 'Jerry', color: '#77baff', bio: `国内で数多のクラブ現場を経験し、現在は海外を中心に活動するオールジャンルDJ。
+ジャンルという概念に縛られることなく、多彩な音楽を自在に操る。本人にとってジャンルの壁は、どうやら存在しないらしい。
+
+「All in Music, Play the World」をモットーに掲げ、追求するのは、まるでテーマパークを訪れたかのようなワクワク感と、全身を震わせる圧倒的な迫力の爆音。
+ジェットコースターのような予測不能の展開で、聴く者を耳から非日常の世界へと連れ去っていく。
+
+「Tom and Jerry」のJerryのように、遊び心満載で親しみやすく、時にはいたずら心も忘れない。
+チーズよりも音楽を好むが、低音には目がない。
+一方、DJブースに立てば、音質・選曲・ミックス・空間演出に徹底的にこだわる職人気質。
+ふざけることにも、音楽にも、至って本気である。
+
+国境もジャンルも軽々と飛び越え、音楽を通じて人と人をも繋ぎ、日常を非日常へと変えていく。
+
+DJ.Jerryが生み出す音楽という名のアトラクション。
+安全バーはございません。心の準備をお済ませのうえ、予測不能な音楽の旅を最後まで存分にお楽しみあれ。
+※ なお、日常への帰還は保証いたしかねます。` },
   { id: 'hippo', image: 'assets/artists/hippo.webp', sound: 'assets/sounds/カバ鳴き声.wav', symbol: 'HIPPO', name: 'ゆーC', color: '#84df7a', bio: 'HIPPOをシンボルとするANIMALSのDJ。' },
   { id: 'shiba', image: 'assets/artists/shiba.webp', sound: 'assets/sounds/イヌ鳴き声.wav', symbol: 'DOG', name: 'Naoya', color: '#bd9aff', bio: 'DOG（柴犬）をシンボルとするANIMALSのDJ。' },
   { id: 'cat', image: 'assets/artists/cat.webp', sound: 'assets/sounds/ネコ鳴き声.wav', symbol: 'CAT', name: 'Tiffany', color: '#ff91ce', bio: 'CATをシンボルとするANIMALSのDJ。' },
