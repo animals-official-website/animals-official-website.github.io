@@ -164,9 +164,7 @@ const artistBio = find('#artist-bio');
 const jog = find('.deck-jog');
 const jogRotor = find('.deck-jog-rotor');
 const artistDisc = find('#artist-disc');
-const artistRecord = find('.artist-record');
 const audioStatus = find('#artist-audio-status');
-let portraitAngle = 0;
 const artistArt = find('#artist-art');
 const heroArt = find('#hero-art');
 let artRequest = 0;
@@ -227,15 +225,6 @@ function updateMeter() {
     meter.style.setProperty('--level', segments / 15 * 100 + '%');
   }
   signal.style.setProperty('--position', (progress ?? 0) * 100 + '%');
-  const spinning = progress !== null && !motion.matches;
-  artistRecord.classList.toggle('spinning', spinning);
-  if (spinning) {
-    // 33⅓ rpm is 200 degrees per second. Use the same clock as the playhead.
-    portraitAngle = progress * (drawnBuffer?.duration || 4) * 200;
-    artistRecord.style.setProperty('--portrait-angle', portraitAngle + 'deg');
-  } else {
-    artistRecord.style.setProperty('--portrait-angle', Math.round(portraitAngle / 360) * 360 + 'deg');
-  }
   jog.classList.toggle('playing', progress !== null);
   if (progress !== null) jog.style.setProperty('--play-position', progress * 100);
   jog.style.setProperty('--signal-energy', progress === null ? 0 : Math.max(levels[0], levels[1]));
