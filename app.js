@@ -54,7 +54,7 @@ fxButton.addEventListener('click', () => {
 toggle.addEventListener('change', () => {
   updateSettings({ enabled: toggle.checked });
   syncFx();
-  fire(fxButton, 'impact');
+  fire(fxButton, toggle.checked ? 'powerOn' : 'powerOff');
 });
 level.addEventListener('input', () => {
   updateSettings({ level: level.valueAsNumber });
@@ -195,7 +195,7 @@ function selectArtist(index, animate = true) {
   }
   panel.setAttribute('aria-labelledby', tab.id);
   panel.style.setProperty('--cue', artist.color);
-  find('#artist-label').textContent = artist.label;
+  find('#artist-label').textContent = artist.name ? artist.symbol : 'SYMBOL';
   find('#artist-name').textContent = artist.name || artist.symbol;
   find('#artist-bio').textContent = artist.bio || 'プロフィール公開準備中';
   if (animate) fire(tab, 'artist');

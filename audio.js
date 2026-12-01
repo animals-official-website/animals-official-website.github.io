@@ -1,16 +1,12 @@
-// Each voice is [waveform, start Hz, end Hz, duration, gain, delay].
-const sounds = {
-  click: [['triangle', 1050, 580, .055, .35, 0]],
-  open: [['sine', 280, 910, .15, .46, 0]],
-  close: [['sine', 820, 240, .14, .46, 0]],
-  select: [['triangle', 430, 720, .09, .32, 0]],
-  navigate: [['sine', 190, 510, .19, .38, 0], ['triangle', 490, 285, .13, .19, .025]],
-  artist: [['triangle', 330, 510, .13, .35, 0], ['sine', 660, 580, .10, .22, .025]],
-  impact: [['sine', 110, 47, .20, .52, 0]],
-};
-
 const storageKey = 'animals.fx';
 const AudioEngine = window.AudioContext || window.webkitAudioContext;
+const masterCeiling = .32;
+const duration = { click: .046, artist: .104, powerOn: .094, powerOff: .086 };
+const cues = {
+  click: 'click', select: 'click', open: 'click', close: 'click', navigate: 'click',
+  artist: 'artist', powerOn: 'powerOn', powerOff: 'powerOff',
+};
+
 let settings = { enabled: false, level: 35 };
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -19,28 +15,64 @@ try {
     if (Number.isFinite(saved.level)) settings.level = Math.min(100, Math.max(0, saved.level));
   }
 } catch {
-  // Audio still works for the current visit if storage is unavailable.
+  // Audio controls remain usable when storage is unavailable.
 }
+
 let context;
 let master;
+let active;
 let generation = 0;
-let active = [];
+let lastTrigger = -Infinity;
+const buffers = new Map();
 
-function stop() {
-  generation++;
-  if (active.length === 0) return;
-  const now = context.currentTime;
-  for (const { oscillator, envelope } of active) {
-    if (envelope.gain.cancelAndHoldAtTime) {
-      envelope.gain.cancelAndHoldAtTime(now);
-      envelope.gain.linearRampToValueAtTime(0, now + .012);
+function createCue(kind) {
+  const rate = context.sampleRate;
+  const length = duration[kind];
+  const buffer = context.createBuffer(1, Math.ceil(rate * length), rate);
+  const samples = buffer.getChannelData(0);
+  let seed = 137;
+  let low = 0;
+  let high = 0;
+  let phase = 0;
+
+  for (let i = 0; i < samples.length; i++) {
+    const time = i / rate;
+    const progress = time / length;
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const noise = seed / 2147483648 - 1;
+
+    // A filtered mechanical transient with a short, damped low resonance.
+    const cutoff = kind === 'artist' ? 420 + 1020 * Math.sin(Math.PI * progress) : 950;
+    low += (1 - Math.exp(-Math.PI * 2 * 210 / rate)) * (noise - low);
+    high += (1 - Math.exp(-Math.PI * 2 * cutoff / rate)) * (noise - high);
+    const texture = high - low;
+    let sample;
+    if (kind === 'artist') {
+      const sweep = Math.sin(Math.PI * progress) ** 2;
+      sample = texture * sweep * .83 + Math.sin(2 * Math.PI * 126 * time) * Math.exp(-time * 56) * .32;
     } else {
-      envelope.gain.cancelScheduledValues(now);
-      envelope.gain.setTargetAtTime(0, now, .003);
+      const start = kind === 'powerOn' ? 58 : kind === 'powerOff' ? 126 : 184;
+      const end = kind === 'powerOn' ? 132 : kind === 'powerOff' ? 48 : 106;
+      phase += 2 * Math.PI * (start + (end - start) * progress) / rate;
+      const body = kind === 'click' ? Math.exp(-time * 105) : Math.sin(Math.PI * progress) ** 2;
+      const relay = Math.exp(-time * 155);
+      sample = Math.sin(phase) * body * .56 + texture * relay * .72;
     }
-    try { oscillator.stop(now + .013); } catch { /* A completed voice needs no stop. */ }
+    const edge = Math.min(1, time / .0015, (length - time) / .009);
+    samples[i] = sample * edge;
   }
-  active = [];
+  return buffer;
+}
+
+function release() {
+  if (!active) return;
+  const { source, envelope, start } = active;
+  active = undefined;
+  const now = context.currentTime;
+  const end = now < start ? now : now + .006;
+  envelope.gain.setValueAtTime(1, now);
+  envelope.gain.linearRampToValueAtTime(0, end);
+  source.stop(end);
 }
 
 export function getSettings() {
@@ -49,48 +81,52 @@ export function getSettings() {
 
 export function updateSettings(next) {
   settings = { ...settings, ...next };
-  if (!settings.enabled || settings.level === 0) stop();
-  if (master) master.gain.setTargetAtTime(settings.level / 100 * .28, context.currentTime, .015);
+  if (!settings.enabled || settings.level === 0) {
+    generation++;
+    release();
+  }
+  if (master) master.gain.setTargetAtTime(settings.level / 100 * masterCeiling, context.currentTime, .012);
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session-only settings. */ }
 }
 
 export async function play(kind) {
-  if (!AudioEngine || !settings.enabled || settings.level === 0) return;
+  const powerOff = kind === 'powerOff';
+  if (!AudioEngine || settings.enabled === powerOff || settings.level === 0) return;
+
   try {
     if (!context) {
       context = new AudioEngine();
       master = context.createGain();
-      master.gain.value = settings.level / 100 * .28;
+      master.gain.value = settings.level / 100 * masterCeiling;
       master.connect(context.destination);
     }
     const request = ++generation;
     if (context.state !== 'running') await context.resume();
-    if (request !== generation || !settings.enabled || !settings.level) return;
+    if (request !== generation || settings.enabled === powerOff || settings.level === 0) return;
 
-    stop();
-    const start = context.currentTime + .014;
-    for (const [type, first, last, duration, volume, delay] of sounds[kind]) {
-      const time = start + delay;
-      const oscillator = context.createOscillator();
-      const envelope = context.createGain();
-      oscillator.type = type;
-      oscillator.frequency.setValueAtTime(first, time);
-      oscillator.frequency.exponentialRampToValueAtTime(last, time + duration);
-      envelope.gain.setValueAtTime(.0001, time);
-      envelope.gain.linearRampToValueAtTime(volume, time + .012);
-      envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
-      oscillator.connect(envelope);
-      envelope.connect(master);
-      const voice = { oscillator, envelope };
-      active.push(voice);
-      oscillator.onended = () => {
-        oscillator.disconnect();
-        envelope.disconnect();
-        active = active.filter(item => item !== voice);
-      };
-      oscillator.start(time);
-      oscillator.stop(time + duration);
-    }
+    const now = context.currentTime;
+    const power = powerOff || kind === 'powerOn';
+    if (!power && now - lastTrigger < .045) return;
+    lastTrigger = now;
+    release();
+
+    const cue = cues[kind];
+    if (!buffers.has(cue)) buffers.set(cue, createCue(cue));
+    const source = context.createBufferSource();
+    const envelope = context.createGain();
+    source.buffer = buffers.get(cue);
+    source.connect(envelope);
+    envelope.connect(master);
+
+    const start = context.currentTime + .007;
+    const voice = { source, envelope, start };
+    active = voice;
+    source.onended = () => {
+      source.disconnect();
+      envelope.disconnect();
+      if (active === voice) active = undefined;
+    };
+    source.start(start);
   } catch {
     // Audio availability must not block navigation or controls.
   }
