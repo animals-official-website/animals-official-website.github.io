@@ -386,9 +386,17 @@ body { isolation: isolate; background: #090b0e; }
   .about-copy-size { display: block; visibility: hidden; grid-area: 1 / 2; }
   .about-content { grid-area: 1 / 2 / 3; align-self: start; }
 }
+.about-content {
+  font-size: clamp(14.45px, 1.7vw, 19.55px);
+  text-align: left;
+  line-break: strict;
+  word-break: normal;
+  container-type: inline-size;
+}
 .about-copy p { margin: 0; }
 .about-copy > p + p { margin-top: clamp(15px, 2.1vw, 28px); }
-.about-copy .about-statement { font-weight: 750; color: #f4f2ec; }
+.about-copy .about-statement { color: #f4f2ec; }
+.about-statement strong { font-weight: 750; }
 .about-leds {
   display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 4px;
   width: min(210px, 70%); margin-block: clamp(24px, 4vw, 48px) 14px;
@@ -398,11 +406,15 @@ body { isolation: isolate; background: #090b0e; }
   box-shadow: 0 0 7px color-mix(in srgb, var(--led), transparent 65%);
 }
 .about-copy .about-motto {
-  color: #f4f2ec; font-size: clamp(28px, 4.5vw, 62px); line-height: .99; letter-spacing: -.045em;
+  color: #f4f2ec; font-size: clamp(25px, 4vw, 48px); line-height: 1.08; letter-spacing: -.045em;
   text-wrap: balance;
 }
 .about-motto strong { font-weight: 900; }
-.about-copy .about-translation { font-size: .72em; line-height: 1.55; color: var(--muted); margin-top: 12px; }
+.about-copy .about-translation { font-size: .82em; line-height: 1.55; color: var(--muted); margin-top: 0; }
+.about-copy .about-notice { font-size: .88em; line-height: 1.65; color: var(--muted); }
+@media (min-width: 900px) {
+  .about-content .about-motto { font-size: clamp(20px, 5cqi, 43px); }
+}
 
 @keyframes about-rise {
   from { opacity: .04; transform: translateY(12px); }
@@ -431,4 +443,5 @@ body { isolation: isolate; background: #090b0e; }
   .about.arrived .about-leds span:nth-child(7) { animation-delay: .91s; }
   .about.arrived .about-copy .about-motto { animation-delay: .99s; }
   .about.arrived .about-copy .about-translation { animation-delay: 1.18s; }
+  .about.arrived .about-copy .about-notice { animation-delay: 1.31s; }
 }
