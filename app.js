@@ -333,7 +333,7 @@ function selectArtist(index, animate = true) {
   artistBio.textContent = [artist.bio, availability].filter(Boolean).join(' · ');
   const multiline = artistBio.textContent.includes('\n');
   artistBio.classList.toggle('artist-bio-full', multiline);
-  if (multiline) panel.append(artistBio);
+  if (multiline) artistTabs.after(artistBio);
   else audioStatus.before(artistBio);
 }
 tabs.forEach((tab, index) => {

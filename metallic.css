@@ -224,9 +224,15 @@ body { background: radial-gradient(ellipse at 50% 0, #292a2b, #101112 60rem); }
 }
 #artist-label { width: fit-content; color: var(--cue); transition: color .52s ease; }
 #artist-bio { margin: 14px 0 0; color: #b7bdc1; font-size: clamp(12px, 1.3vw, 15px); max-width: 34ch; line-height: 1.8; }
+.deck:has(> .artist-bio-full) { container-type: inline-size; }
 #artist-bio.artist-bio-full {
-  grid-column: 1 / -1; max-width: min(100%, 48em);
-  white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.85;
+  min-width: 0; max-width: 100%;
+  padding-top: 14px; border-top: 1px solid var(--line);
+  white-space: pre-wrap; line-break: strict; word-break: normal;
+  overflow-wrap: anywhere; line-height: 1.85;
+}
+@media (min-width: 900px) {
+  #artist-bio.artist-bio-full { font-size: clamp(10px, 1.35cqi, 15px); }
 }
 .artist-stage {
   position: relative; isolation: isolate;
