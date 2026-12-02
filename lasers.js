@@ -406,9 +406,17 @@ if (context) {
     resize();
   }
 
-  if (logo.complete) boot();
-  else {
-    logo.addEventListener('load', boot, { once: true });
-    logo.addEventListener('error', boot, { once: true });
+  function bootWhenLogoReady() {
+    if (logo.complete) boot();
+    else {
+      logo.addEventListener('load', boot, { once: true });
+      logo.addEventListener('error', boot, { once: true });
+    }
+  }
+
+  if (document.documentElement.hasAttribute('data-home-start')) {
+    window.addEventListener('animals:home-ready', bootWhenLogoReady, { once: true });
+  } else {
+    bootWhenLogoReady();
   }
 }

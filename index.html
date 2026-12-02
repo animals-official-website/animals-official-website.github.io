@@ -4,6 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101012">
+<style>
+html[data-home-start] { background: #101012; scroll-behavior: auto !important; }
+html[data-home-start] body { visibility: hidden; }
+</style>
+<script>
+(() => {
+  const navigation = performance.getEntriesByType?.('navigation')[0];
+  const legacyType = performance.navigation?.type;
+  const type = navigation?.type ?? (legacyType === 2 ? 'back_forward' : legacyType === 1 ? 'reload' : 'navigate');
+  if (type !== 'navigate' && type !== 'reload') return;
+
+  const root = document.documentElement;
+  root.setAttribute('data-home-start', '');
+  const restoration = history.scrollRestoration;
+  if (restoration) history.scrollRestoration = 'manual';
+
+  // Remove a stale site anchor before the browser can resolve it on reload.
+  if (type === 'reload' && /^#(?:home|about|artists|events|news|gallery|links|content)$/.test(location.hash)) {
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }
+
+  addEventListener('pageshow', event => {
+    if (event.persisted) return;
+    // Finish after the browser's initial history and fragment scrolling pass.
+    scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      scrollTo(0, 0);
+      requestAnimationFrame(() => {
+        scrollTo(0, 0);
+        root.removeAttribute('data-home-start');
+        if (restoration) history.scrollRestoration = restoration;
+        dispatchEvent(new Event('animals:home-ready'));
+      });
+    });
+  }, { once: true });
+})();
+</script>
 <meta name="description" content="ANIMALS公式特設サイト。アーティスト、イベント、最新情報をチェック。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ANIMALS — Official Website">
