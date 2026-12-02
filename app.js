@@ -1,5 +1,5 @@
 import { artists, events, news, gallery, links } from './content.js';
-import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall, getCallBuffer, readCallSignal, setCallRate, playNavigationLaser, warmNavigationAudio } from './audio.js';
+import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall, getCallBuffer, readCallSignal, setCallRate, playNavigationLaser, warmNavigationAudio, playBackspin } from './audio.js';
 
 const find = selector => document.querySelector(selector);
 const menuButton = find('.menu-toggle');
@@ -142,6 +142,83 @@ addEventListener('scroll', () => {
 }, { passive: true });
 addEventListener('resize', updateCurrent);
 updateCurrent();
+
+const backToTop = find('#back-to-top');
+const topReturnDuration = 580;
+let topFrame;
+let returningToTop = false;
+
+function showTopControl() {
+  const visible = returningToTop || scrollY > 100;
+  backToTop.classList.toggle('visible', visible);
+  backToTop.tabIndex = visible ? 0 : -1;
+}
+
+function stopTopReturn() {
+  cancelAnimationFrame(topFrame);
+  returningToTop = false;
+  document.documentElement.removeAttribute('data-top-return');
+  backToTop.classList.remove('backspinning');
+  showTopControl();
+}
+
+function returnToTop() {
+  if (returningToTop || scrollY <= 0) return;
+  playBackspin();
+  returningToTop = true;
+  document.documentElement.setAttribute('data-top-return', '');
+  backToTop.classList.add('backspinning');
+  let startY;
+  let start;
+  let previousY;
+
+  function move(now) {
+    // A touch activation can settle focus scrolling before the first frame.
+    startY ??= scrollY;
+    start ??= now;
+    if (previousY !== undefined && Math.abs(scrollY - previousY) > 3) {
+      stopTopReturn();
+      return;
+    }
+    const progress = motion.matches ? 1 : Math.min(1, Math.max(0, (now - start) / topReturnDuration));
+    scrollTo(0, startY * Math.pow(1 - progress, 3));
+    previousY = scrollY;
+    if (progress < 1) {
+      topFrame = requestAnimationFrame(move);
+      return;
+    }
+    if (scrollY === 0) {
+      if (document.activeElement === backToTop) {
+        const home = find('#home');
+        home.tabIndex = -1;
+        home.focus({ preventScroll: true });
+      }
+      dispatchEvent(new Event('animals:replay-opening'));
+    }
+    stopTopReturn();
+  }
+
+  if (motion.matches) move(performance.now());
+  else topFrame = requestAnimationFrame(move);
+}
+
+backToTop.addEventListener('click', returnToTop);
+backToTop.addEventListener('pointerdown', event => {
+  if (event.pointerType === 'mouse' && event.button === 0) warmNavigationAudio();
+});
+addEventListener('scroll', showTopControl, { passive: true });
+addEventListener('pageshow', showTopControl);
+addEventListener('wheel', () => {
+  if (returningToTop) stopTopReturn();
+}, { passive: true, capture: true });
+document.addEventListener('pointerdown', event => {
+  if (returningToTop && !backToTop.contains(event.target)) stopTopReturn();
+}, { passive: true });
+document.addEventListener('keydown', event => {
+  const scrollingKey = ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Escape'].includes(event.key);
+  if (returningToTop && (scrollingKey || (event.key === ' ' && event.target !== backToTop))) stopTopReturn();
+});
+showTopControl();
 
 const artistSection = find('#artists');
 const panel = find('#artist-panel');

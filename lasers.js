@@ -135,12 +135,13 @@ function igniteHeadline() {
   headline.replaceChildren(lettering);
   headline.classList.add('neon-igniting');
   headline.removeAttribute('data-neon-waiting');
-  headline.addEventListener('animationend', event => {
-    if (event.target === headline && event.animationName === 'headline-neon-settle') {
-      headline.classList.remove('neon-igniting');
-    }
-  });
 }
+
+headline.addEventListener('animationend', event => {
+  if (event.target === headline && event.animationName === 'headline-neon-settle') {
+    headline.classList.remove('neon-igniting');
+  }
+});
 
 if (!context) headline.removeAttribute('data-neon-waiting');
 
@@ -395,14 +396,32 @@ if (context) {
   document.addEventListener('visibilitychange', sync);
   if (motion.addEventListener) motion.addEventListener('change', sync);
   else motion.addListener(sync);
+  function beginOpening() {
+    if (motion.matches || document.hidden || !logo.naturalWidth) {
+      finishOpening();
+      return;
+    }
+    logoTrace?.overlay.remove();
+    headline.classList.remove('neon-igniting');
+    headline.setAttribute('data-neon-waiting', '');
+    brand.removeAttribute('data-opening-complete');
+    brand.style.removeProperty('--logo-white');
+    brand.style.removeProperty('--logo-peak');
+    logoTrace = createLogoTrace();
+    openingStart = undefined;
+    openingFinished = false;
+    brand.dataset.opening = '';
+  }
+
+  window.addEventListener('animals:replay-opening', () => {
+    if (!booted || motion.matches || document.hidden) return;
+    beginOpening();
+    sync();
+  });
+
   function boot() {
     booted = true;
-    if (!motion.matches && !document.hidden && logo.naturalWidth) {
-      logoTrace = createLogoTrace();
-      brand.dataset.opening = '';
-    } else {
-      finishOpening();
-    }
+    beginOpening();
     resize();
   }
 

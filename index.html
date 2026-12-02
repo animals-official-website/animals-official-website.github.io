@@ -51,6 +51,7 @@ html[data-home-start] body { visibility: hidden; }
 <link rel="canonical" href="https://animals-official-website.github.io/">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/orbitron-latin-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/michroma-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="metallic.css">
 <script type="module" src="app.js"></script>
@@ -151,6 +152,10 @@ html[data-home-start] body { visibility: hidden; }
 <section id="gallery" class="section"><h2>GALLERY</h2><p class="subtitle">ビジュアル</p><div id="gallery-list" class="gallery"></div></section>
 <section id="links" class="section listing"><div><h2>LINKS</h2><p class="subtitle">関連サイト・SNS</p></div><ul id="link-list"><li>公開準備中</li></ul></section>
 </main>
-<footer><a class="logo" href="#home"><img class="official-wordmark" src="assets/official-logo.png" alt="ANIMALS"></a><small>© ANIMALS</small><a href="#home" class="pad">BACK TO TOP ↑</a></footer>
+<footer><a class="logo" href="#home"><img class="official-wordmark" src="assets/official-logo.png" alt="ANIMALS"></a><small>© ANIMALS</small></footer>
+<button id="back-to-top" type="button" aria-label="ページの先頭へ" tabindex="-1">
+<span class="top-jog-ring" aria-hidden="true"></span>
+<span class="top-jog-label" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 17V3m-5 5 5-5 5 5"/></svg>TOP</span>
+</button>
 </body>
 </html>

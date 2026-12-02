@@ -588,3 +588,98 @@ body { isolation: isolate; background: #090b0e; }
     transform: none; cursor: ew-resize;
   }
 }
+
+@font-face {
+  font-family: Michroma;
+  src: url("assets/fonts/michroma-latin-400.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: optional;
+}
+
+#navigation a, #fx-toggle, #artist-name, #artist-label, #artist-tabs .pad, #back-to-top {
+  font-family: Michroma, var(--print);
+  font-weight: 400;
+}
+#artist-name { font-family: Michroma, Arial, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; }
+#navigation a, #fx-toggle { font-size: 10px; }
+#artist-tabs .pad {
+  font-size: clamp(8px, 1.1vw, 11px);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#artist-label { max-width: 100%; overflow-wrap: anywhere; }
+
+html[data-top-return] { scroll-behavior: auto !important; overflow-anchor: none; }
+
+#back-to-top {
+  position: fixed;
+  z-index: 4;
+  inset: auto calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) auto;
+  width: 76px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  padding: 0;
+  border: 1px solid #62666a;
+  border-radius: 50%;
+  background: conic-gradient(from 26deg, #252729, #484b4e 19%, #161819 38%, #393c3d 53%, #17191b 76%, #252729);
+  color: #f0f0ec;
+  box-shadow: 0 5px 15px #000a, inset 0 0 0 2px #090b0c;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .22s ease, visibility .22s;
+  cursor: pointer;
+}
+#back-to-top.visible { opacity: 1; visibility: visible; pointer-events: auto; }
+#back-to-top:focus-visible { outline: 2px solid var(--stage-tone); outline-offset: 3px; }
+.top-jog-ring {
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  background:
+    conic-gradient(from 20deg, var(--stage-tone) 0deg 6deg, transparent 6deg),
+    repeating-conic-gradient(#a2a6aa 0deg 1deg, transparent 1deg 7deg);
+  mask-image: radial-gradient(circle closest-side, transparent 82%, #000 84% 96%, transparent 98%);
+  pointer-events: none;
+}
+.top-jog-label {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 74%;
+  height: 74%;
+  gap: 3px;
+  background: radial-gradient(circle at 40% 25%, #272a2c, #101214 78%);
+  border: 1px solid #45484b;
+  border-radius: 50%;
+  box-shadow: inset 0 -2px #0009, 0 0 6px #0009;
+  font-size: 10px;
+  letter-spacing: .06em;
+}
+#back-to-top::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 1px solid var(--stage-tone);
+  border-radius: inherit;
+  opacity: .35;
+  pointer-events: none;
+  transition: opacity .16s ease, box-shadow .16s ease;
+}
+#back-to-top.backspinning::after, #back-to-top:active::after {
+  opacity: .85;
+  box-shadow: 0 0 9px color-mix(in srgb, var(--stage-tone), transparent 45%);
+}
+#back-to-top.backspinning .top-jog-ring { animation: top-jog-backspin .58s cubic-bezier(.13,.72,.26,1) both; }
+@keyframes top-jog-backspin { to { transform: rotate(-3turn); } }
+
+@media (max-width: 580px) {
+  #back-to-top {
+    inset: auto calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) auto;
+    width: 60px;
+  }
+  .top-jog-label { font-size: 9px; }
+}

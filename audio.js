@@ -40,9 +40,9 @@ function prepareNavigationBuffers() {
   const delay = [Math.round(.048 * sampleRate), Math.round(.067 * sampleRate)];
   const OfflineEngine = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const offline = typeof AudioBuffer !== 'function' && OfflineEngine ? new OfflineEngine(2, 1, sampleRate) : null;
-  const makeBuffer = () => offline
-    ? offline.createBuffer(2, length, sampleRate)
-    : new AudioBuffer({ numberOfChannels: 2, length, sampleRate });
+  const makeBuffer = (frames = length) => offline
+    ? offline.createBuffer(2, frames, sampleRate)
+    : new AudioBuffer({ numberOfChannels: 2, length: frames, sampleRate });
 
   const buffers = { right: makeBuffer(), left: makeBuffer() };
   const channels = Object.values(buffers).map(buffer => [buffer.getChannelData(0), buffer.getChannelData(1)]);
@@ -63,6 +63,29 @@ function prepareNavigationBuffers() {
       left[frame + delay[0]] += .16 * l;
       right[frame + delay[1]] += .16 * r;
     });
+  }
+  buffers.backspin = makeBuffer(Math.ceil(sampleRate * .58));
+  const backLeft = buffers.backspin.getChannelData(0);
+  const backRight = buffers.backspin.getChannelData(1);
+  phase = 0;
+  let cycle = 0;
+  let low = 0;
+  let seed = 12345;
+  for (let frame = 0; frame < backLeft.length; frame++) {
+    const time = frame / sampleRate;
+    const progress = time / .58;
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const noise = seed / 2147483648 - 1;
+    low = .82 * low + .18 * noise;
+    const speed = 1.7 * Math.exp(-progress * 3.5) + .12;
+    cycle += 2 * Math.PI * 24 * speed / sampleRate;
+    phase += 2 * Math.PI * (460 * speed + 65) / sampleRate;
+    const pulse = .16 + .84 * Math.pow(.5 + .5 * Math.sin(cycle), 2);
+    const scratch = (.48 * (noise - low) + .3 * low + .23 * Math.sin(phase + .8 * Math.sin(phase * 1.43))) * pulse;
+    const envelope = Math.min(1, time / .006) * Math.pow(1 - progress, 1.5) * Math.min(1, (1 - progress) * 30);
+    const pan = (1 - progress) * Math.PI / 2;
+    backLeft[frame] = scratch * envelope * Math.cos(pan) * .85;
+    backRight[frame] = scratch * envelope * Math.sin(pan) * .85;
   }
   return buffers;
 }
@@ -91,7 +114,15 @@ function stopNavigation() {
 }
 
 export function playNavigationLaser(direction) {
-  const buffer = navigationBuffers?.[direction];
+  playNavigationEffect(direction);
+}
+
+export function playBackspin() {
+  playNavigationEffect('backspin');
+}
+
+function playNavigationEffect(effect) {
+  const buffer = navigationBuffers?.[effect];
   if (!settings.enabled || !buffer) return;
   try {
     warmNavigationAudio();
