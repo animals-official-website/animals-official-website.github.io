@@ -26,6 +26,100 @@ let playRequest = 0;
 const decoded = new Map();
 const pending = new Map();
 
+let navigationBuffers;
+let navigationVoice;
+let fadingNavigationVoice;
+let navigationLevel;
+// HTMLAudio mixes outside the Web Audio ceiling, so keep extra headroom there.
+const fallbackNavigationGain = .015;
+
+function getNavigationBuffers(engine) {
+  if (navigationBuffers) return navigationBuffers;
+  const sampleRate = 48000;
+  const body = Math.round(.340 * sampleRate);
+  const length = Math.round(.490 * sampleRate);
+  const delay = [Math.round(.048 * sampleRate), Math.round(.067 * sampleRate)];
+  function makeBuffer() {
+    return engine ? engine.createBuffer(2, length, sampleRate) : new AudioBuffer({ numberOfChannels: 2, length, sampleRate });
+  }
+
+  const buffers = { right: makeBuffer(), left: makeBuffer() };
+  const channels = Object.values(buffers).map(buffer => [buffer.getChannelData(0), buffer.getChannelData(1)]);
+  let phase = 0;
+  for (let frame = 0; frame < body; frame++) {
+    const time = frame / sampleRate;
+    const progress = frame / (body - 1);
+    const frequency = 2300 * Math.pow(130 / 2300, progress);
+    phase += 2 * Math.PI * frequency / sampleRate;
+    const envelope = Math.min(1, time / .008) * Math.pow(1 - progress, 1.8) * Math.min(1, (1 - progress) * 20);
+    const sample = (Math.sin(phase + 2.4 * Math.sin(phase * 1.51)) * .7 + Math.sin(phase * 2) * .32) * envelope * .36;
+    channels.forEach(([left, right], direction) => {
+      const position = direction === 0 ? progress : 1 - progress;
+      const l = sample * Math.cos(position * Math.PI / 2);
+      const r = sample * Math.sin(position * Math.PI / 2);
+      left[frame] += l;
+      right[frame] += r;
+      left[frame + delay[0]] += .16 * l;
+      right[frame + delay[1]] += .16 * r;
+    });
+  }
+  navigationBuffers = buffers;
+  return buffers;
+}
+
+function prepareNavigation() {
+  if (typeof AudioBuffer === 'function') {
+    try { getNavigationBuffers(); } catch { /* Retry with the playback context on a gesture. */ }
+  }
+}
+
+if (window.requestIdleCallback) window.requestIdleCallback(prepareNavigation, { timeout: 1500 });
+else window.setTimeout(prepareNavigation, 100);
+
+function stopNavigation() {
+  navigationVoice?.source.stop();
+  fadingNavigationVoice?.source.stop();
+  navigationVoice = fadingNavigationVoice = undefined;
+}
+
+export function playNavigationLaser(direction) {
+  if (!settings.enabled) return;
+  try {
+    const resumed = resumeAudio();
+    if (!resumed) return;
+    void resumed.catch(() => {});
+    const buffer = getNavigationBuffers(context)[direction];
+    if (!buffer) return;
+    const now = context.currentTime;
+    navigationLevel.gain.value = mediaFallback && !mediaFallback.paused ? fallbackNavigationGain : 1;
+    fadingNavigationVoice?.source.stop();
+    fadingNavigationVoice = navigationVoice;
+    if (fadingNavigationVoice) {
+      const { source, gain } = fadingNavigationVoice;
+      gain.gain.setValueAtTime(1, now);
+      gain.gain.linearRampToValueAtTime(0, now + .012);
+      source.stop(now + .012);
+    }
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    const voice = { source, gain };
+    source.buffer = buffer;
+    source.connect(gain);
+    gain.connect(navigationLevel);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      if (navigationVoice === voice) navigationVoice = undefined;
+      if (fadingNavigationVoice === voice) fadingNavigationVoice = undefined;
+    };
+    // Schedule within the click gesture, even when resume is still pending.
+    source.start(now);
+    navigationVoice = voice;
+  } catch {
+    // Navigation still works if Web Audio is unavailable.
+  }
+}
+
 function sourceRateAt(elapsed) {
   return rateFrom + (playbackRate - rateFrom) * Math.min(1, elapsed / rateRamp);
 }
@@ -54,6 +148,7 @@ export function setCallRate(rate) {
 
 function stopCall() {
   mediaFallback?.pause();
+  if (navigationLevel) navigationLevel.gain.value = 1;
   if (!active) return;
   const source = active;
   active = undefined;
@@ -119,8 +214,23 @@ function resumeAudio() {
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
     if (!AudioEngine) return;
     const engine = new AudioEngine();
+    const output = engine.createWaveShaper();
+    // Keep the existing signal linear up to .99 and give overlapping peaks a soft ceiling.
+    output.curve = Float32Array.from({ length: 8193 }, (_, i) => {
+      const sample = i / 2048 - 2;
+      const magnitude = Math.abs(sample);
+      if (magnitude <= .99) return sample;
+      return Math.sign(sample) * (.99 + .009 * (1 - Math.exp(-((magnitude - .99) / .009))));
+    });
+    // WaveShaper's input domain is [-1, 1]; scale the mix into that domain first.
+    const mix = engine.createGain();
+    mix.gain.value = .5;
+    mix.connect(output);
+    output.connect(engine.destination);
+    navigationLevel = engine.createGain();
+    navigationLevel.connect(mix);
     volume = engine.createGain();
-    volume.connect(engine.destination);
+    volume.connect(mix);
     const split = engine.createChannelSplitter(2);
     volume.connect(split);
     meters = [0, 1].map(channel => {
@@ -153,6 +263,7 @@ export function updateSettings(next) {
   if (!settings.enabled) {
     playRequest++;
     stopCall();
+    stopNavigation();
   }
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session-only settings. */ }
 }
@@ -171,17 +282,26 @@ export function playCall(path, onPlaying, onError, peakGain = 1, offset = 0) {
   async function playViaMedia() {
     if (!stillRequested()) return;
     try {
-      mediaFallback ??= new Audio();
+      if (!mediaFallback) {
+        mediaFallback = new Audio();
+        mediaFallback.addEventListener('ended', () => {
+          if (navigationLevel) navigationLevel.gain.value = 1;
+        });
+      }
       mediaFallback.volume = peakGain;
       if (mediaFallback.src !== url) mediaFallback.src = url;
       if ('preservesPitch' in mediaFallback) mediaFallback.preservesPitch = false;
       else if ('webkitPreservesPitch' in mediaFallback) mediaFallback.webkitPreservesPitch = false;
       mediaFallback.playbackRate = playbackRate;
       mediaFallback.currentTime = offset;
+      if (navigationLevel) navigationLevel.gain.value = fallbackNavigationGain;
       await mediaFallback.play();
       if (stillRequested()) onPlaying?.();
     } catch {
-      if (stillRequested()) onError?.();
+      if (stillRequested()) {
+        if (navigationLevel) navigationLevel.gain.value = 1;
+        onError?.();
+      }
     }
   }
 

@@ -1,5 +1,5 @@
 import { artists, events, news, gallery, links } from './content.js';
-import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall, getCallBuffer, readCallSignal, setCallRate } from './audio.js';
+import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall, getCallBuffer, readCallSignal, setCallRate, playNavigationLaser } from './audio.js';
 
 const find = selector => document.querySelector(selector);
 const menuButton = find('.menu-toggle');
@@ -57,6 +57,18 @@ document.addEventListener('pointerdown', event => {
 
 const sections = [...document.querySelectorAll('main section')];
 const navLinks = [...navigation.querySelectorAll('a')];
+const laserSections = ['about', 'artists', 'events', 'gallery', 'links'];
+
+function playMenuDirection(destination) {
+  const to = laserSections.indexOf(destination.id);
+  if (to < 0 || !getSettings().enabled) return;
+  const current = currentSection();
+  if (current === destination) return;
+  const from = laserSections.indexOf(current.id);
+  const delta = from < 0 ? destination.getBoundingClientRect().top - find('.header').getBoundingClientRect().height : to - from;
+  if (delta) playNavigationLaser(delta > 0 ? 'right' : 'left');
+}
+
 function markCurrent(id) {
   for (const link of navLinks) {
     if (link.hash === '#' + id) link.setAttribute('aria-current', 'location');
@@ -73,6 +85,7 @@ document.addEventListener('click', event => {
   }
   const destination = sections.find(section => '#' + section.id === link.hash);
   if (!destination) return;
+  if (navigation.contains(link)) playMenuDirection(destination);
   const wasOpen = navigation.classList.contains('open');
   setMenu(false);
   if (wasOpen && navigation.contains(link)) {
@@ -96,7 +109,7 @@ if ('IntersectionObserver' in window) {
 }
 
 let scrollScheduled = false;
-function updateCurrent() {
+function currentSection() {
   const headerHeight = find('.header').getBoundingClientRect().height;
   const threshold = headerHeight + Math.min(innerHeight * .24, 160);
   let current = sections[0];
@@ -104,7 +117,10 @@ function updateCurrent() {
     if (section.getBoundingClientRect().top <= threshold) current = section;
   }
   if (Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 1) current = sections.at(-1);
-  markCurrent(current.id);
+  return current;
+}
+function updateCurrent() {
+  markCurrent(currentSection().id);
   scrollScheduled = false;
 }
 addEventListener('scroll', () => {
