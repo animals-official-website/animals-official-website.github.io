@@ -414,8 +414,8 @@ body { isolation: isolate; background: #090b0e; }
   text-wrap: balance;
 }
 .about-motto strong { font-weight: 900; }
-.about-copy .about-translation { font-size: .82em; line-height: 1.55; color: var(--muted); margin-top: 0; }
-.about-copy .about-notice { font-size: .88em; line-height: 1.65; color: var(--muted); }
+.about-copy .about-translation { font-size: .82em; line-height: 1.55; color: var(--muted); }
+.about-copy .about-notice { font-size: .88em; line-height: 1.65; color: #c4c7cc; }
 @media (min-width: 900px) {
   .about-content .about-motto { font-size: clamp(20px, 5cqi, 43px); }
 }
@@ -429,22 +429,23 @@ body { isolation: isolate; background: #090b0e; }
   60% { opacity: 1; transform: translateY(0); text-shadow: 0 0 12px #e7dcb665; }
   100% { opacity: 1; transform: translateY(0); text-shadow: none; }
 }
-@keyframes about-light {
-  from { opacity: .07; box-shadow: none; }
-  to { opacity: 1; box-shadow: 0 0 7px color-mix(in srgb, var(--led), transparent 65%); }
+@keyframes about-led-flow {
+  0%, 46%, 100% { opacity: .34; }
+  9% { opacity: 1; }
+  21% { opacity: .59; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .about-leds span { animation: about-led-flow 2.8s ease-in-out infinite both; }
+  .about-leds span:nth-child(2) { animation-delay: .25s; }
+  .about-leds span:nth-child(3) { animation-delay: .50s; }
+  .about-leds span:nth-child(4) { animation-delay: .75s; }
+  .about-leds span:nth-child(5) { animation-delay: 1s; }
+  .about-leds span:nth-child(6) { animation-delay: 1.25s; }
+  .about-leds span:nth-child(7) { animation-delay: 1.50s; }
   .about.arrived .about-copy > p { animation: about-rise .55s cubic-bezier(.2,.65,.3,1) both; }
   .about.arrived .about-copy > p:nth-child(2) { animation-delay: .10s; }
   .about.arrived .about-copy > p:nth-child(3) { animation-delay: .20s; }
   .about.arrived .about-copy .about-statement { animation: about-confirm .68s .32s ease-out both; }
-  .about.arrived .about-leds span { animation: about-light .32s .55s ease-out both; }
-  .about.arrived .about-leds span:nth-child(2) { animation-delay: .61s; }
-  .about.arrived .about-leds span:nth-child(3) { animation-delay: .67s; }
-  .about.arrived .about-leds span:nth-child(4) { animation-delay: .73s; }
-  .about.arrived .about-leds span:nth-child(5) { animation-delay: .79s; }
-  .about.arrived .about-leds span:nth-child(6) { animation-delay: .85s; }
-  .about.arrived .about-leds span:nth-child(7) { animation-delay: .91s; }
   .about.arrived .about-copy .about-motto { animation-delay: .99s; }
   .about.arrived .about-copy .about-translation { animation-delay: 1.18s; }
   .about.arrived .about-copy .about-notice { animation-delay: 1.31s; }
