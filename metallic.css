@@ -601,7 +601,7 @@ body { isolation: isolate; background: #090b0e; }
   font-family: Michroma, var(--print);
   font-weight: 400;
 }
-#artist-name { font-family: Michroma, Arial, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; }
+#artist-name { font-family: Michroma, Arial, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; white-space: nowrap; }
 #navigation a, #fx-toggle { font-size: 10px; }
 #artist-tabs .pad {
   font-size: clamp(8px, 1.1vw, 11px);

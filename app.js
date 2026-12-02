@@ -461,11 +461,47 @@ const scrambleDuration = 330;
 const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
 const scrambleGlyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&!?+*';
 
+const artistTitle = artistName.parentElement;
+
+function fitArtistName() {
+  const width = artistTitle.getBoundingClientRect().width;
+  if (width <= 0) return;
+  artistName.style.removeProperty('font-size');
+  const range = document.createRange();
+  range.selectNodeContents(artistName);
+  const naturalWidth = range.getBoundingClientRect().width;
+  if (naturalWidth <= width) return;
+
+  const baseSize = parseFloat(getComputedStyle(artistTitle).fontSize);
+  let size = baseSize * (width - .5) / naturalWidth;
+  artistName.style.fontSize = size + 'px';
+  // Font rounding can differ between sizes; verify the result using the rendered text.
+  const fittedWidth = range.getBoundingClientRect().width;
+  if (fittedWidth > width) {
+    size *= (width - .5) / fittedWidth;
+    artistName.style.fontSize = size + 'px';
+  }
+}
+
+if ('ResizeObserver' in window) {
+  let previousWidth;
+  new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === previousWidth) return;
+    previousWidth = entry.contentRect.width;
+    fitArtistName();
+  }).observe(artistTitle);
+}
+addEventListener('resize', fitArtistName);
+document.fonts?.ready.then(fitArtistName);
+
 function finishScramble() {
   clearInterval(scrambleTimer);
   clearTimeout(scrambleEnd);
-  for (const title of [artistLabel, artistName]) {
-    if (title.firstElementChild) title.textContent = title.textContent;
+  if (artistLabel.firstElementChild) artistLabel.textContent = artistLabel.textContent;
+  // Retain the DJ glyph runs so the final frame keeps its measured width.
+  for (const letter of artistName.children) {
+    letter.removeAttribute('data-glyph');
+    letter.removeAttribute('class');
   }
 }
 
@@ -567,11 +603,12 @@ function selectArtist(index, animate = true) {
   }
   artistDisc.setAttribute('aria-label', artist.symbol + 'の鳴き声を再生');
   signalTime.textContent = '00:00';
-  scrambleArtist(artist.symbol, 'DJ - ' + artist.name);
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
   artistBio.textContent = [artist.bio, availability].filter(Boolean).join(' · ');
   const multiline = artistBio.textContent.includes('\n');
   artistBio.parentElement.classList.toggle('has-long-bio', multiline);
+  scrambleArtist(artist.symbol, 'DJ - ' + artist.name);
+  fitArtistName();
   if (multiline) {
     artistBio.tabIndex = 0;
     artistBio.scrollTop = 0;
