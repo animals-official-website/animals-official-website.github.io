@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101012">
+<style>
+html[data-home-start] { background: #101012; scroll-behavior: auto !important; }
+html[data-home-start] body { visibility: hidden; }
+</style>
+<script>
+(() => {
+  const navigation = performance.getEntriesByType?.('navigation')[0];
+  const legacyType = performance.navigation?.type;
+  const type = navigation?.type ?? (legacyType === 2 ? 'back_forward' : legacyType === 1 ? 'reload' : 'navigate');
+  if (type !== 'navigate' && type !== 'reload') return;
+
+  const root = document.documentElement;
+  root.setAttribute('data-home-start', '');
+  const restoration = history.scrollRestoration;
+  if (restoration) history.scrollRestoration = 'manual';
+
+  // Remove a stale site anchor before the browser can resolve it on reload.
+  if (type === 'reload' && /^#(?:home|about|artists|events|news|gallery|links|content)$/.test(location.hash)) {
+    history.replaceState(history.state, '', location.pathname + location.search);
+  }
+
+  addEventListener('pageshow', event => {
+    if (event.persisted) return;
+    // Finish after the browser's initial history and fragment scrolling pass.
+    scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      scrollTo(0, 0);
+      requestAnimationFrame(() => {
+        scrollTo(0, 0);
+        root.removeAttribute('data-home-start');
+        if (restoration) history.scrollRestoration = restoration;
+        dispatchEvent(new Event('animals:home-ready'));
+      });
+    });
+  }, { once: true });
+})();
+</script>
+<meta name="description" content="ANIMALS公式特設サイト。アーティスト、イベント、最新情報をチェック。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ANIMALS — Official Website">
+<meta property="og:description" content="AWAKEN THE WILD WITHIN THE SOUND.">
+<meta property="og:url" content="https://animals-official-website.github.io/">
+<meta property="og:image" content="https://animals-official-website.github.io/assets/artists/monkey.webp">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://animals-official-website.github.io/">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/orbitron-latin-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/michroma-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="metallic.css">
+<script type="module" src="app.js"></script>
+<script type="module" src="lasers.js"></script>
+<title>ANIMALS — Official Website</title>
+</head>
+<body>
+<div class="room-lighting" aria-hidden="true">
+<canvas id="room-lasers"></canvas>
+</div>
+<a class="skip" href="#content">本文へ移動</a>
+<header class="header">
+<a class="logo" href="#home" aria-label="ANIMALS ホーム"><img class="official-wordmark" src="assets/official-logo.png" alt="ANIMALS"></a>
+<button class="pad menu-toggle" aria-expanded="false" aria-controls="navigation" type="button">MENU</button>
+<nav id="navigation" aria-label="メインナビゲーション">
+<a href="#home" aria-current="location">HOME</a><a href="#about">ABOUT</a><a href="#artists">ARTISTS</a><a href="#events">EVENTS</a><a href="#news">NEWS</a><a href="#gallery">GALLERY</a><a href="#links">LINKS</a>
+</nav>
+<div class="fx" data-enabled="true">
+<button id="fx-toggle" class="pad" type="button" aria-pressed="true"><i aria-hidden="true"></i> SOUND <span id="fx-state">ON</span></button>
+</div>
+</header>
+<main id="content">
+<section id="home" class="hero" aria-labelledby="headline">
+<div class="master-display">
+<div class="master-brand">
+<a class="stage-logo" href="#home" aria-label="ANIMALS ホーム"><img src="assets/official-logo.png" alt="" decoding="async" fetchpriority="high"></a>
+<h1 id="headline" data-neon-waiting>AWAKEN THE WILD WITHIN THE SOUND.</h1>
+</div>
+</div>
+</section>
+<section id="about" class="section about"><div><h2>ABOUT</h2><p class="subtitle">ANIMALSについて</p></div>
+<!-- Retain the original heading alignment when the new introduction is taller. -->
+<p class="about-copy about-copy-size" aria-hidden="true">ANIMALSは、7種類の動物をシンボルとするDJグループ。アーティストやイベントの情報を、この公式サイトからお届けします。</p>
+<div class="about-copy about-content">
+<p>ANIMALSは、それぞれ異なる個性・音楽性・感性を持つDJたちによって結成されたDJコレクティブ。</p>
+<p>ジャンルも、世代も、価値観も違う。<br>しかし、音楽を愛し、音楽の可能性を追求するという野生の本能が共鳴している。</p>
+<p>既存の枠組みにとらわれず、一人ひとりの個性を武器に、音楽を通じて新たな体験と熱狂を生み出す。<br>聴く者の心を揺さぶり、身体を動かし、そして日常に眠る本能を呼び覚ます。</p>
+<p class="about-statement"><strong>それが、ANIMALS。</strong></p>
+<div class="about-leds" aria-hidden="true">
+<span style="--led:#ffe052"></span><span style="--led:#77baff"></span><span style="--led:#84df7a"></span><span style="--led:#bd9aff"></span><span style="--led:#ff91ce"></span><span style="--led:#ff777c"></span><span style="--led:#ffad60"></span>
+</div>
+<p class="about-motto" lang="en"><strong>SEVEN INDIVIDUALS. ONE INSTINCT.</strong></p>
+<p class="about-translation">7つの個性、ひとつの本能。</p>
+<p class="about-notice">ー　ANIMALSの最新情報、LIVE、イベント情報を発信していきます。</p>
+</div></section>
+<section id="artists" class="section">
+<h2>ANIMALS ARTIST DECK</h2><p class="subtitle">7つのシンボル</p>
+<div class="deck">
+<div class="deck-display">
+<div id="artist-panel" role="tabpanel" tabindex="0">
+<div class="artist-copy">
+<p id="artist-label" class="eyebrow"></p>
+<h3 class="artist-title"><button id="artist-name" type="button" aria-describedby="artist-bio"></button></h3>
+<p id="artist-bio"></p>
+<p id="artist-audio-status" role="status"></p>
+</div>
+<div class="artist-graphic">
+<div class="artist-stage">
+<div class="deck-jog" aria-hidden="true">
+<div class="deck-jog-rotor"><div class="deck-jog-ticks"></div></div>
+<svg class="deck-jog-led" viewBox="0 0 100 100">
+<circle cx="50" cy="50" r="46.5" class="deck-jog-track"/>
+<circle cx="50" cy="50" r="46.5" pathLength="100" class="deck-jog-progress"/>
+</svg>
+</div>
+<div class="artist-record">
+<img id="artist-art" alt="" width="850" height="850" hidden decoding="async">
+</div>
+<span id="artist-stage-label"></span>
+<button id="artist-disc" type="button" aria-label="MONKEYの鳴き声を再生"></button>
+</div>
+</div>
+<div class="deck-signal">
+<div class="signal-label"><span>RGB WAVEFORM</span><span id="signal-time">00:00</span></div>
+<div id="signal-wave" class="wave" role="slider" tabindex="0" aria-label="波形の再生位置" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-disabled="true"><svg id="live-wave" viewBox="0 0 520 72" preserveAspectRatio="none" hidden></svg><svg class="wave-head-overlay" width="100%" height="100%" aria-hidden="true"><rect id="wave-head" width="1" height="100%"/></svg></div>
+</div>
+</div>
+<div class="mixer">
+<span class="mixer-label">FX OUTPUT</span>
+<label class="mixer-switch"><input id="deck-fx" type="checkbox" checked> SOUND</label>
+<div class="meter-bank" aria-hidden="true"><div class="meter-scale"><span>0</span><span>−12</span><span>−24</span><span>−48</span></div><div class="meter-channel"><div class="meter-fill"></div></div><div class="meter-channel"><div class="meter-fill"></div></div></div>
+<div class="tempo">
+<label for="tempo-fader">TEMPO <span id="tempo-value" aria-hidden="true">0%</span></label>
+<div class="tempo-slot">
+<div class="tempo-marks" aria-hidden="true"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div>
+<input id="tempo-fader" type="range" min="-50" max="50" step="1" value="0" aria-orientation="vertical" aria-valuetext="0%" autocomplete="off">
+</div>
+<button id="tempo-reset" type="button">TEMPO RESET</button>
+</div>
+</div>
+</div>
+<div id="artist-tabs" class="artist-tabs" role="tablist" aria-label="アーティストのシンボル"></div>
+</div>
+<noscript><ol><li>MONKEY · DJ - 音猿</li><li>MOUSE · DJ - Jerry</li><li>HIPPO · DJ - ゆーC</li><li>DOG · DJ - Naoya</li><li>CAT · DJ - Tiffanyan</li><li>RACCOON DOG · DJ - KAzoo</li><li>DEER · DJ - 裕山</li></ol></noscript>
+</section>
+<section id="events" class="section listing"><div><h2>EVENTS</h2><p class="subtitle">イベント情報</p></div><ul id="event-list"><li>公開中のイベント情報はありません。</li></ul></section>
+<section id="news" class="section listing"><div><h2>NEWS</h2><p class="subtitle">最新情報</p></div><ul id="news-list"><li>公開中のお知らせはありません。</li></ul></section>
+<section id="gallery" class="section"><h2>GALLERY</h2><p class="subtitle">ビジュアル</p><div id="gallery-list" class="gallery"></div></section>
+<section id="links" class="section listing"><div><h2>LINKS</h2><p class="subtitle">関連サイト・SNS</p></div><ul id="link-list"><li>公開準備中</li></ul></section>
+</main>
+<footer><a class="logo" href="#home"><img class="official-wordmark" src="assets/official-logo.png" alt="ANIMALS"></a><small>© ANIMALS</small></footer>
+<button id="back-to-top" type="button" aria-label="ページの先頭へ" tabindex="-1">
+<span class="top-jog-ring" aria-hidden="true"></span>
+<span class="top-jog-label" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 17V3m-5 5 5-5 5 5"/></svg>TOP</span>
+</button>
+</body>
+</html>

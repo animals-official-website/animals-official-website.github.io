@@ -1,0 +1,62 @@
+name: Build and deploy hashed Pages assets
+
+on:
+  push:
+    branches: [feat/initial-official-website]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      publish: ${{ steps.pages-source.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build static site
+        run: python3 scripts/build_pages.py _site
+      - name: Verify cache behavior
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Check Pages source
+        id: pages-source
+        if: github.ref == 'refs/heads/feat/initial-official-website' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          source_mode=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '.build_type')
+          case "$source_mode" in
+            workflow) echo 'publish=true' >> "$GITHUB_OUTPUT" ;;
+            legacy) echo '::notice::Pages still deploys from a branch. Skipping Actions deployment.' ;;
+            *) echo "::error::Unexpected Pages source mode: $source_mode"; exit 1 ;;
+          esac
+      - name: Upload Pages artifact
+        if: steps.pages-source.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: needs.build.outputs.publish == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
