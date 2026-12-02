@@ -71,7 +71,7 @@ J-POP、懐かしのアニソン、HIP HOP、REGGAE、J-ROCKなど、幅広い�
   { id: 'cat', image: 'assets/artists/cat.webp', sound: 'assets/sounds/ネコ鳴き声.wav', symbol: 'CAT', name: 'Tiffany', color: '#ff91ce', bio: `子育てもそろそろ卒業。
 少しは落ち着くかと思いきや、今度はDJの世界に夢中。第二の青春が幕開けか。
 
-Progressive HouseやBig Roomをこよなく愛し、近頃はBreakbeatsやHip Hopにも手を伸ばす。
+PROGRESSIVE HOUSEやBIG ROOMをこよなく愛し、近頃はBREAK BEATSやHIPHOPにも手を伸ばす。
 好きな音楽は増える一方、音楽に関しては、どうも欲張りらしい。
 
 DJとして大切にしているのは、選曲と曲が織りなすストーリー。
@@ -85,7 +85,7 @@ DJとして大切にしているのは、選曲と曲が織りなすストーリ
 年齢相応の落ち着きも悪くない。
 もっとも、好きな音が鳴り始めれば、大人の余裕はどこへやら。
 
-まさに精神年齢とBPMは反比例。
+まさに、精神年齢とBPMは反比例。
 好奇心は旺盛、フットワークは軽め、低音は重め。
 
 人生楽しんだもの勝ち。
