@@ -33,15 +33,16 @@ let navigationLevel;
 // HTMLAudio mixes outside the Web Audio ceiling, so keep extra headroom there.
 const fallbackNavigationGain = .015;
 
-function getNavigationBuffers(engine) {
-  if (navigationBuffers) return navigationBuffers;
+function prepareNavigationBuffers() {
   const sampleRate = 48000;
   const body = Math.round(.340 * sampleRate);
   const length = Math.round(.490 * sampleRate);
   const delay = [Math.round(.048 * sampleRate), Math.round(.067 * sampleRate)];
-  function makeBuffer() {
-    return engine ? engine.createBuffer(2, length, sampleRate) : new AudioBuffer({ numberOfChannels: 2, length, sampleRate });
-  }
+  const OfflineEngine = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const offline = typeof AudioBuffer !== 'function' && OfflineEngine ? new OfflineEngine(2, 1, sampleRate) : null;
+  const makeBuffer = () => offline
+    ? offline.createBuffer(2, length, sampleRate)
+    : new AudioBuffer({ numberOfChannels: 2, length, sampleRate });
 
   const buffers = { right: makeBuffer(), left: makeBuffer() };
   const channels = Object.values(buffers).map(buffer => [buffer.getChannelData(0), buffer.getChannelData(1)]);
@@ -63,18 +64,25 @@ function getNavigationBuffers(engine) {
       right[frame + delay[1]] += .16 * r;
     });
   }
-  navigationBuffers = buffers;
   return buffers;
 }
 
-function prepareNavigation() {
-  if (typeof AudioBuffer === 'function') {
-    try { getNavigationBuffers(); } catch { /* Retry with the playback context on a gesture. */ }
-  }
-}
+// Complete synthesis during module initialization so even an early click only queues a buffer.
+try { navigationBuffers = prepareNavigationBuffers(); } catch { /* Web Audio is optional. */ }
 
-if (window.requestIdleCallback) window.requestIdleCallback(prepareNavigation, { timeout: 1500 });
-else window.setTimeout(prepareNavigation, 100);
+// WaveShaper consumes the mix at half gain. Keep the existing soft ceiling ready
+// before a user gesture opens the shared playback context.
+const mixCurve = Float32Array.from({ length: 8193 }, (_, i) => {
+  const sample = i / 2048 - 2;
+  const magnitude = Math.abs(sample);
+  if (magnitude <= .99) return sample;
+  return Math.sign(sample) * (.99 + .009 * (1 - Math.exp(-((magnitude - .99) / .009))));
+});
+
+export function warmNavigationAudio() {
+  if (!settings.enabled || !navigationBuffers || context?.state === 'running') return;
+  void unlockAudio()?.catch(() => {});
+}
 
 function stopNavigation() {
   navigationVoice?.source.stop();
@@ -83,13 +91,11 @@ function stopNavigation() {
 }
 
 export function playNavigationLaser(direction) {
-  if (!settings.enabled) return;
+  const buffer = navigationBuffers?.[direction];
+  if (!settings.enabled || !buffer) return;
   try {
-    const resumed = resumeAudio();
-    if (!resumed) return;
-    void resumed.catch(() => {});
-    const buffer = getNavigationBuffers(context)[direction];
-    if (!buffer) return;
+    warmNavigationAudio();
+    if (!context) return;
     const now = context.currentTime;
     navigationLevel.gain.value = mediaFallback && !mediaFallback.paused ? fallbackNavigationGain : 1;
     fadingNavigationVoice?.source.stop();
@@ -213,15 +219,9 @@ function resumeAudio() {
   if (!context) {
     const AudioEngine = window.AudioContext || window.webkitAudioContext;
     if (!AudioEngine) return;
-    const engine = new AudioEngine();
+    const engine = new AudioEngine({ latencyHint: 'interactive' });
     const output = engine.createWaveShaper();
-    // Keep the existing signal linear up to .99 and give overlapping peaks a soft ceiling.
-    output.curve = Float32Array.from({ length: 8193 }, (_, i) => {
-      const sample = i / 2048 - 2;
-      const magnitude = Math.abs(sample);
-      if (magnitude <= .99) return sample;
-      return Math.sign(sample) * (.99 + .009 * (1 - Math.exp(-((magnitude - .99) / .009))));
-    });
+    output.curve = mixCurve;
     // WaveShaper's input domain is [-1, 1]; scale the mix into that domain first.
     const mix = engine.createGain();
     mix.gain.value = .5;

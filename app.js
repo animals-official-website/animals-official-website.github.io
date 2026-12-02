@@ -1,5 +1,5 @@
 import { artists, events, news, gallery, links } from './content.js';
-import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall, getCallBuffer, readCallSignal, setCallRate, playNavigationLaser } from './audio.js';
+import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall, getCallBuffer, readCallSignal, setCallRate, playNavigationLaser, warmNavigationAudio } from './audio.js';
 
 const find = selector => document.querySelector(selector);
 const menuButton = find('.menu-toggle');
@@ -38,6 +38,7 @@ function setMenu(open) {
 
 menuButton.addEventListener('click', () => {
   const open = !navigation.classList.contains('open');
+  if (open) warmNavigationAudio();
   setMenu(open);
   fire(menuButton);
 });
@@ -57,7 +58,19 @@ document.addEventListener('pointerdown', event => {
 
 const sections = [...document.querySelectorAll('main section')];
 const navLinks = [...navigation.querySelectorAll('a')];
-const laserSections = ['about', 'artists', 'events', 'gallery', 'links'];
+const laserSections = navLinks.map(link => link.hash.slice(1));
+const headerHome = find('.header .logo[href="#home"]');
+
+function isLaserLink(link) {
+  return link && (navigation.contains(link) || link === headerHome);
+}
+
+document.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'mouse' || event.button !== 0 ||
+      event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  // Warm on a mouse press, but play only on activation so canceled taps/drags stay silent.
+  if (isLaserLink(event.target.closest('a'))) warmNavigationAudio();
+});
 
 function playMenuDirection(destination) {
   const to = laserSections.indexOf(destination.id);
@@ -85,7 +98,7 @@ document.addEventListener('click', event => {
   }
   const destination = sections.find(section => '#' + section.id === link.hash);
   if (!destination) return;
-  if (navigation.contains(link)) playMenuDirection(destination);
+  if (isLaserLink(link)) playMenuDirection(destination);
   const wasOpen = navigation.classList.contains('open');
   setMenu(false);
   if (wasOpen && navigation.contains(link)) {
