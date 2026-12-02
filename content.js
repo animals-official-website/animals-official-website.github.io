@@ -98,7 +98,27 @@ DJとして大切にしているのは、選曲と曲が織りなすストーリ
 人生楽しんだもの勝ち。
 LIVE YOUR DREAM💋` },
   { id: 'tanuki', image: 'assets/artists/tanuki.webp', sound: 'assets/sounds/タヌキ鳴き声.wav', symbol: 'RACCOON DOG', name: 'KAzoo', color: '#ff777c', bio: 'RACCOON DOG（タヌキ）をシンボルとするANIMALSのDJ。' },
-  { id: 'deer', image: 'assets/artists/deer.webp', sound: 'assets/sounds/シカ鳴き声.wav', symbol: 'DEER', name: '裕山', color: '#ffad60', bio: 'DEERをシンボルとするANIMALSのDJ。' },
+  { id: 'deer', image: 'assets/artists/deer.webp', sound: 'assets/sounds/シカ鳴き声.wav', symbol: 'DEER', name: '裕山', color: '#ffad60', bio: `古都・奈良の静寂を爆音で切り裂く、型破りな音の職人：DJ.裕山（ユーザン）。
+本人は極めて温厚。荒ぶるのは音楽のみである。
+
+90年代から令和の日本語ラップやレゲエ、往年の洋楽HIP HOP・R&Bまで、年代もジャンルもお構いなし。
+
+普通の繋ぎでは飽き足らず「これとこれ混ぜたら...？」という奇想天外な好奇心から、
+オリジナルマッシュアップやビートメイクまで手掛ける。
+鹿せんべいでは動じないが、良いビートにはすぐ食いつく。そんな性分。
+
+一音一音に魂を込め、予測不能なグルーヴを生み出すはいいものの、たまに本人も着地点を見失う。
+
+良い音へのこだわりは、もはや職人の領域。
+鋭いスクラッチと巧みな2枚使いが炸裂すれば、コアなヘッズは唸り、初めて聴く人も思わず身体が動き出す。
+さらには、奈良の鹿の如く思わず首を縦に振る。
+
+現在は現場でのプレイや自身のイベント企画だけでなく、
+音声配信「Spoon」でもゲリラ的に熱いライブセッションを展開中。
+
+古き良き大和魂と型破りな遊び心を掛け合わせ、今日も日本のどこかで誰かの鼓膜を揺らし続けている。
+
+※ なお、奈良県の公式観光大使ではございません。` },
 ];
 // events / news の各項目は { title, date, description, url }。url は任意。
 export const events = [];
