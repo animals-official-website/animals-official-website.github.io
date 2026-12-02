@@ -74,10 +74,11 @@ J-POP、懐かしのアニソン、HIP HOP、REGGAE、J-ROCKなど、幅広い�
 
 それこそが、ゆーCというスタイルである。` },
   { id: 'shiba', image: 'assets/artists/shiba.webp', sound: 'assets/sounds/イヌ鳴き声.wav', symbol: 'DOG', name: 'Naoya', color: '#bd9aff', bio: 'DOG（柴犬）をシンボルとするANIMALSのDJ。' },
-  { id: 'cat', image: 'assets/artists/cat.webp', sound: 'assets/sounds/ネコ鳴き声.wav', symbol: 'CAT', name: 'Tiffany', color: '#ff91ce', bio: `子育てもそろそろ卒業。
+  { id: 'cat', image: 'assets/artists/cat.webp', sound: 'assets/sounds/ネコ鳴き声.wav', symbol: 'CAT', name: 'Tiffanyan', color: '#ff91ce', bio: `子育てもそろそろ卒業。
 少しは落ち着くかと思いきや、今度はDJの世界に夢中。第二の青春が幕開けか。
 
-PROGRESSIVE HOUSEやBIG ROOMをこよなく愛し、近頃はBREAK BEATSやHIPHOPにも手を伸ばす。
+PROGRESSIVE HOUSEやBIG ROOMをこよなく愛し、
+近頃はBREAK BEATSやHIPHOPにも手を伸ばす。
 好きな音楽は増える一方、音楽に関しては、どうも欲張りらしい。
 
 DJとして大切にしているのは、選曲と曲が織りなすストーリー。
