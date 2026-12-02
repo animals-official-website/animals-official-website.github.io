@@ -597,12 +597,16 @@ body { isolation: isolate; background: #090b0e; }
   font-display: optional;
 }
 
-#navigation a, #fx-toggle, #artist-name, #artist-label, #artist-tabs .pad, #back-to-top {
+#navigation a, #fx-toggle, .header .menu-toggle, #artist-name, #artist-label, #artist-tabs .pad, #back-to-top {
   font-family: Michroma, var(--print);
   font-weight: 400;
 }
 #artist-name { font-family: Michroma, Arial, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; white-space: nowrap; }
-#navigation a, #fx-toggle { font-size: 10px; }
+#navigation a, #fx-toggle, .header .menu-toggle { font-size: 10px; }
+.header .menu-toggle { inline-size: 58px; flex-shrink: 0; padding-inline: 0; white-space: nowrap; }
+@media (max-width: 560px) {
+  .header .menu-toggle { inline-size: 48px; font-size: 9px; }
+}
 #artist-tabs .pad {
   font-size: clamp(8px, 1.1vw, 11px);
   line-height: 1.45;
