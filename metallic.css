@@ -109,8 +109,11 @@ body { background: radial-gradient(ellipse at 50% 0, #292a2b, #101112 60rem); }
 .wave-low { stroke: #df8468; }
 .wave-mid { stroke: #8ebe9d; }
 .wave-high { stroke: #86bce1; }
-#signal-wave i { position: absolute; inset: 0 auto 0 var(--position,0%); width: 1px; background: #e9e9e6; opacity: 0; }
-.on-air #signal-wave i { opacity: .78; }
+#signal-wave i { position: absolute; inset: 0 auto 0 min(var(--position,0%), calc(100% - 1px)); width: 1px; background: #e9e9e6; opacity: 0; }
+#signal-wave.show-head i { opacity: .94; }
+#signal-wave { touch-action: pan-y pinch-zoom; }
+#signal-wave.decoded { cursor: ew-resize; }
+#signal-wave:focus-visible { outline: 2px solid var(--cue); outline-offset: -2px; }
 .mixer {
   display: grid; align-content: start; gap: 12px;
   padding: clamp(10px, 1.6vw, 20px); border-radius: 7px;
@@ -231,7 +234,7 @@ body { background: radial-gradient(ellipse at 50% 0, #292a2b, #101112 60rem); }
 }
 .deck-jog-ticks {
   background:
-    conic-gradient(from 1deg, currentColor 0deg 1deg, transparent 1deg 106deg, #b9bdc8 106deg 107deg, transparent 107deg 252deg, #b9bdc8 252deg 253deg, transparent 253deg),
+    conic-gradient(from 1deg, currentColor 0deg 1deg, transparent 1deg 40deg, #fff 40deg 42deg, transparent 42deg 106deg, #b9bdc8 106deg 107deg, transparent 107deg 252deg, #b9bdc8 252deg 253deg, transparent 253deg),
     repeating-conic-gradient(from 1deg,#c6c7cb38 0deg .35deg, transparent .35deg 4deg);
   mask-image: radial-gradient(circle closest-side, transparent 87%, black 88% 94%, transparent 95%);
   animation: deck-jog-idle 34s linear infinite;
@@ -446,19 +449,16 @@ body { isolation: isolate; background: #090b0e; }
   .about.arrived .about-copy .about-notice { animation-delay: 1.31s; }
 }
 
-/* Keep the full label in flow while revealing its characters. */
+/* Actual glyphs reserve their line breaks while temporary glyphs paint over them. */
 #artist-label { display: block; }
-#artist-label .typing-letter { display: inline; background: none; box-shadow: none; }
-.typing-letter { opacity: 0; position: relative; }
-.typing-letter.typed { opacity: 1; }
-.typing-cursor::after {
-  content: ''; position: absolute; inset: .12em auto .08em 100%; width: 2px;
-  background: var(--cue); animation: deck-cursor .48s steps(1) var(--cursor-phase, 0ms) infinite;
-  pointer-events: none;
+#artist-label .scramble-letter { display: inline; background: none; box-shadow: none; }
+.scramble-letter[data-glyph] { position: relative; -webkit-text-fill-color: transparent; }
+.scramble-letter[data-glyph]::after {
+  content: attr(data-glyph);
+  content: attr(data-glyph) / "";
+  position: absolute; inset: 0 auto auto 50%; transform: translateX(-50%);
+  -webkit-text-fill-color: currentColor; pointer-events: none;
 }
-.typing-done::after { animation: deck-cursor-out .16s ease-out forwards; }
-@keyframes deck-cursor { 50% { opacity: 0; } }
-@keyframes deck-cursor-out { to { opacity: 0; } }
 
 .tempo {
   grid-column: 1 / -1; display: grid; justify-items: center; gap: 8px;
@@ -466,36 +466,44 @@ body { isolation: isolate; background: #090b0e; }
   letter-spacing: .08em;
 }
 .tempo label { display: flex; gap: 10px; align-items: baseline; }
-#tempo-value { color: var(--cue); min-width: 4ch; text-align: right; }
+#tempo-value {
+  color: var(--cue); min-width: 6ch; padding: 4px 6px; text-align: right;
+  background: #0b0d0e; border: 1px solid #35383b; border-radius: 3px;
+  box-shadow: inset 0 1px 4px #000; font-variant-numeric: tabular-nums;
+}
 .tempo-slot {
-  position: relative; width: 64px; height: 138px;
+  position: relative; width: 88px; height: clamp(148px, 13vw, 200px);
   background:
     linear-gradient(90deg, var(--cue) 0 20%, transparent 20% 80%, var(--cue) 80%) center / 100% 1px no-repeat,
-    repeating-linear-gradient(to bottom, #666a70 0 1px, transparent 1px 10%) center / 100% 112px no-repeat;
+    repeating-linear-gradient(to bottom, #666a70 0 1px, transparent 1px 10%) center / 100% calc(100% - 22px) no-repeat;
 }
 #tempo-fader {
-  position: absolute; top: 50%; left: 50%; width: 138px; height: 44px; margin: 0;
+  position: absolute; top: 50%; left: 50%; width: clamp(148px, 13vw, 200px); height: 44px; margin: 0;
   transform: translate(-50%, -50%) rotate(90deg);
   direction: ltr; appearance: none; -webkit-appearance: none;
   background: transparent; cursor: ns-resize; touch-action: none;
 }
 #tempo-fader::-webkit-slider-runnable-track {
-  height: 7px; border: 1px solid #505358; border-radius: 3px; background: #08090a;
+  height: 7px; border: 1px solid #424549; border-radius: 3px; background: linear-gradient(#08090a, #131516);
   box-shadow: inset 0 1px 3px #000, 0 0 0 4px #161719;
 }
 #tempo-fader::-moz-range-track {
-  height: 5px; border: 1px solid #505358; border-radius: 3px; background: #08090a;
+  height: 5px; border: 1px solid #424549; border-radius: 3px; background: linear-gradient(#08090a, #131516);
   box-shadow: inset 0 1px 3px #000, 0 0 0 4px #161719;
 }
 #tempo-fader::-webkit-slider-thumb {
   -webkit-appearance: none; width: 22px; height: 38px; margin-top: -16px;
   border: 1px solid #85888a; border-radius: 3px; box-shadow: 1px 2px 5px #000;
-  background: linear-gradient(90deg, #54585c, #d5d6d6 24%, #969a9e 47%, #373a3d 48% 52%, #bfc2c4 53%, #686c70);
+  background:
+    repeating-linear-gradient(0deg, #fff2 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, #62666a, #c9ccce 22%, #9a9ea1 47%, #373a3d 48% 52%, #b6babd 53%, #73777a);
 }
 #tempo-fader::-moz-range-thumb {
   width: 20px; height: 36px; border: 1px solid #85888a; border-radius: 3px;
   box-shadow: 1px 2px 5px #000;
-  background: linear-gradient(90deg, #54585c, #d5d6d6 24%, #969a9e 47%, #373a3d 48% 52%, #bfc2c4 53%, #686c70);
+  background:
+    repeating-linear-gradient(0deg, #fff2 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, #62666a, #c9ccce 22%, #9a9ea1 47%, #373a3d 48% 52%, #b6babd 53%, #73777a);
 }
 #tempo-reset {
   min-height: 44px; padding-inline: 8px; color: inherit; font: inherit;
@@ -506,17 +514,30 @@ body { isolation: isolate; background: #090b0e; }
 #tempo-fader:focus-visible, #tempo-reset:focus-visible { outline: 2px solid var(--cue); }
 
 /* Offset only the new controls; the existing mixer rows keep their tracks. */
-.tempo { margin-top: 16px; }
+.tempo { margin-top: 44px; position: relative; }
+.tempo::before {
+  content: ''; position: absolute; inset: -28px 0 auto;
+  border-top: 1px solid #777b803b; box-shadow: 0 1px #08090a;
+}
+.tempo-marks {
+  position: absolute; inset: 11px auto 11px 0; display: flex;
+  flex-direction: column; justify-content: space-between; text-align: right;
+  width: 3ch; color: #b8bdc1; font-size: 9px; pointer-events: none;
+}
+.tempo-marks span:nth-child(3) { color: var(--cue); }
 @media (max-width: 580px) {
-  .tempo { margin-top: 24px; }
+  .tempo { margin-top: 52px; }
   .tempo-slot {
-    width: min(100%, 220px); height: 56px;
+    width: min(100%, 220px); height: 62px;
     background:
-      linear-gradient(var(--cue) 0 20%, transparent 20% 80%, var(--cue) 80%) center / 1px 100% no-repeat,
-      repeating-linear-gradient(to right, #666a70 0 1px, transparent 1px 10%) center / calc(100% - 22px) 100% no-repeat;
+      linear-gradient(var(--cue) 0 20%, transparent 20% 80%, var(--cue) 80%) center top / 1px 44px no-repeat,
+      repeating-linear-gradient(to right, #666a70 0 1px, transparent 1px 10%) center top / calc(100% - 22px) 44px no-repeat;
+  }
+  .tempo-marks {
+    inset: auto 3px 0; width: auto; flex-direction: row; text-align: center;
   }
   #tempo-fader {
-    inset: 0; width: 100%; height: 100%;
+    inset: 0; width: 100%; height: 44px;
     transform: none; cursor: ew-resize;
   }
 }

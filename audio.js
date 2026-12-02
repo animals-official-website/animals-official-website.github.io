@@ -157,7 +157,7 @@ export function updateSettings(next) {
   try { localStorage.setItem(storageKey, JSON.stringify(settings)); } catch { /* Session-only settings. */ }
 }
 
-export function playCall(path, onPlaying, onError, peakGain = 1) {
+export function playCall(path, onPlaying, onError, peakGain = 1, offset = 0) {
   const request = ++playRequest;
   stopCall();
   if (!settings.enabled || !path) return false;
@@ -177,7 +177,7 @@ export function playCall(path, onPlaying, onError, peakGain = 1) {
       if ('preservesPitch' in mediaFallback) mediaFallback.preservesPitch = false;
       else if ('webkitPreservesPitch' in mediaFallback) mediaFallback.webkitPreservesPitch = false;
       mediaFallback.playbackRate = playbackRate;
-      mediaFallback.currentTime = 0;
+      mediaFallback.currentTime = offset;
       await mediaFallback.play();
       if (stillRequested()) onPlaying?.();
     } catch {
@@ -197,11 +197,11 @@ export function playCall(path, onPlaying, onError, peakGain = 1) {
         if (active === source) active = undefined;
       };
       startedAt = context.currentTime;
-      sourceOffset = 0;
+      sourceOffset = Math.min(offset, buffer.duration);
       rateFrom = playbackRate;
       // The default rate already represents TEMPO 0%. Schedule only an offset.
       if (playbackRate !== 1) source.playbackRate.setValueAtTime(playbackRate, startedAt);
-      source.start(startedAt);
+      source.start(startedAt, sourceOffset);
       active = source;
     } catch (error) {
       source.disconnect();

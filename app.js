@@ -140,8 +140,8 @@ function syncTempo() {
   const value = (percent > 0 ? '+' : '') + percent + '%';
   tempoValue.textContent = value;
   tempoFader.setAttribute('aria-valuetext', value);
-  const rate = 1 + percent / 100;
-  setCallRate(rate);
+  setCallRate(1 + percent / 100);
+  const rate = Math.pow(4, percent / 50);
   cancelAnimationFrame(jogRateFrame);
   const startRate = jogRate;
   const start = performance.now();
@@ -186,6 +186,69 @@ const samples = new Float32Array(256);
 const levels = new Float32Array(2);
 let meterFrame;
 let drawnBuffer;
+let seekPosition = null;
+let dragPosition = null;
+let seekPointer = null;
+let displayedPosition = 0;
+
+function renderPosition(progress, showHead) {
+  displayedPosition = progress;
+  const duration = drawnBuffer?.duration ?? 0;
+  const seconds = Math.floor(duration * progress);
+  const time = '00:' + String(seconds).padStart(2, '0');
+  if (signalTime.textContent !== time) signalTime.textContent = time;
+  const percent = progress * 100;
+  signal.style.setProperty('--position', percent + '%');
+  signal.classList.toggle('show-head', showHead);
+  const value = String(Math.round(percent));
+  if (signal.getAttribute('aria-valuenow') !== value) signal.setAttribute('aria-valuenow', value);
+}
+
+function seekFromPointer(event) {
+  const bounds = signal.getBoundingClientRect();
+  return Math.max(0, Math.min(1, (event.clientX - bounds.left - signal.clientLeft) / signal.clientWidth));
+}
+
+function commitSeek(position) {
+  seekPosition = position;
+  renderPosition(position, true);
+  if (getSettings().enabled) audition(selected, position);
+}
+
+signal.addEventListener('pointerdown', event => {
+  if (!drawnBuffer || seekPointer !== null || event.button !== 0) return;
+  seekPointer = event.pointerId;
+  signal.setPointerCapture(seekPointer);
+  dragPosition = seekFromPointer(event);
+  renderPosition(dragPosition, true);
+});
+signal.addEventListener('pointermove', event => {
+  if (event.pointerId !== seekPointer) return;
+  dragPosition = seekFromPointer(event);
+  renderPosition(dragPosition, true);
+});
+signal.addEventListener('pointerup', event => {
+  if (event.pointerId !== seekPointer) return;
+  seekPointer = dragPosition = null;
+  commitSeek(seekFromPointer(event));
+});
+function cancelSeek(event) {
+  if (event.pointerId !== seekPointer) return;
+  seekPointer = dragPosition = null;
+  const progress = readCallSignal(samples, levels);
+  renderPosition(seekPosition ?? progress ?? 0, seekPosition !== null || progress !== null);
+}
+signal.addEventListener('pointercancel', cancelSeek);
+signal.addEventListener('lostpointercapture', cancelSeek);
+signal.addEventListener('keydown', event => {
+  if (!drawnBuffer) return;
+  const targets = { Home: 0, End: 1, ArrowLeft: displayedPosition - .05, ArrowRight: displayedPosition + .05,
+    ArrowDown: displayedPosition - .05, ArrowUp: displayedPosition + .05 };
+  const position = targets[event.key];
+  if (typeof position !== 'number') return;
+  event.preventDefault();
+  commitSeek(Math.max(0, Math.min(1, position)));
+});
 
 function drawWaveform() {
   const buffer = getCallBuffer(artists[selected]?.sound);
@@ -193,6 +256,7 @@ function drawWaveform() {
   drawnBuffer = buffer;
   waveform.toggleAttribute('hidden', !buffer);
   signal.classList.toggle('decoded', Boolean(buffer));
+  signal.setAttribute('aria-disabled', !buffer);
   if (!buffer) return;
 
   const data = buffer.getChannelData(0);
@@ -226,14 +290,12 @@ function drawWaveform() {
 
 function updateMeter() {
   const progress = readCallSignal(samples, levels);
-  const seconds = Math.floor((drawnBuffer?.duration ?? 0) * (progress ?? 0));
-  const time = '00:' + String(seconds).padStart(2, '0');
-  if (signalTime.textContent !== time) signalTime.textContent = time;
+  const preview = dragPosition ?? seekPosition;
+  renderPosition(preview ?? progress ?? 0, preview !== null || progress !== null);
   for (const [index, meter] of meterChannels.entries()) {
     const segments = progress === null ? 0 : Math.ceil(levels[index] * 15);
     meter.style.setProperty('--level', segments / 15 * 100 + '%');
   }
-  signal.style.setProperty('--position', (progress ?? 0) * 100 + '%');
   jog.classList.toggle('playing', progress !== null);
   if (progress !== null) jog.style.setProperty('--play-position', progress * 100);
   jog.style.setProperty('--signal-energy', progress === null ? 0 : Math.max(levels[0], levels[1]));
@@ -241,15 +303,20 @@ function updateMeter() {
   meterFrame = progress === null ? undefined : requestAnimationFrame(updateMeter);
 }
 
-function audition(index) {
+function audition(index, position = null) {
+  if (position === null) {
+    seekPosition = dragPosition = seekPointer = null;
+    renderPosition(0, false);
+  }
   audioStatus.textContent = '';
   const artist = artists[index];
   const requested = playCall(artist?.sound, () => {
+    seekPosition = null;
     if (meterFrame === undefined) meterFrame = requestAnimationFrame(updateMeter);
     requestAnimationFrame(drawWaveform);
   }, () => {
     audioStatus.textContent = '音声を再生できませんでした。もう一度押してください。';
-  }, artist?.peakGain);
+  }, artist?.peakGain, position === null ? 0 : drawnBuffer.duration * position);
   if (!requested && !getSettings().enabled) {
     audioStatus.textContent = '鳴き声を聴くにはSOUNDをオンにしてください。';
   }
@@ -271,51 +338,53 @@ const tabs = artists.map(artist => {
 let selected = -1;
 let deckAnimations = [];
 let imageReveal;
-let typingFrame;
+let scrambleTimer;
 const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+const scrambleGlyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&!?+*';
 
-function finishTyping() {
-  cancelAnimationFrame(typingFrame);
+function finishScramble() {
+  clearInterval(scrambleTimer);
   for (const title of [artistLabel, artistName]) {
-    title.textContent = title.textContent;
+    if (title.firstElementChild) title.textContent = title.textContent;
   }
 }
 
-function typeArtist(symbol, name) {
-  finishTyping();
+function scrambleArtist(symbol, name) {
+  finishScramble();
   artistLabel.textContent = symbol;
   artistName.textContent = name;
   artistName.setAttribute('aria-label', name);
   if (motion.matches) return;
 
-  const letters = [[artistLabel, symbol], [artistName, name]].flatMap(([title, text]) => {
+  const labels = [[artistLabel, symbol], [artistName, name]].map(([title, text]) => {
     const characters = segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
-    const spans = characters.map(character => {
-      const span = document.createElement('span');
-      span.className = 'typing-letter';
-      span.textContent = character;
-      return span;
+    const letters = characters.map(character => {
+      const letter = document.createElement('span');
+      letter.className = 'scramble-letter';
+      letter.textContent = character;
+      return letter;
     });
-    title.replaceChildren(...spans);
-    return spans;
+    title.replaceChildren(...letters);
+    return letters;
   });
 
-  let visible = 0;
   const start = performance.now();
-  function reveal(now) {
-    const elapsed = now - start;
-    const target = Math.min(letters.length, 1 + Math.floor(elapsed * letters.length / 760));
-    while (visible < target) {
-      letters[visible - 1]?.classList.remove('typing-cursor');
-      const letter = letters[visible++];
-      letter.style.setProperty('--cursor-phase', -elapsed + 'ms');
-      letter.classList.add('typed', 'typing-cursor');
+  function update() {
+    const progress = (performance.now() - start) / 400;
+    if (progress >= 1) {
+      finishScramble();
+      return;
     }
-    if (elapsed >= 760) letters.at(-1).classList.add('typing-done');
-    if (elapsed < 930) typingFrame = requestAnimationFrame(reveal);
-    else finishTyping();
+    for (const letters of labels) {
+      const fixed = Math.floor(letters.length * progress);
+      letters.forEach((letter, index) => {
+        if (index < fixed || !letter.textContent.trim()) delete letter.dataset.glyph;
+        else letter.dataset.glyph = scrambleGlyphs[Math.floor(Math.random() * scrambleGlyphs.length)];
+      });
+    }
   }
-  typingFrame = requestAnimationFrame(reveal);
+  update();
+  scrambleTimer = setInterval(update, 25);
 }
 
 function animateSelection(angle) {
@@ -377,7 +446,7 @@ function selectArtist(index, animate = true) {
   }
   artistDisc.setAttribute('aria-label', artist.symbol + 'の鳴き声を再生');
   signalTime.textContent = '00:00';
-  typeArtist(artist.symbol, 'DJ - ' + artist.name);
+  scrambleArtist(artist.symbol, 'DJ - ' + artist.name);
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
   artistBio.textContent = [artist.bio, availability].filter(Boolean).join(' · ');
   const multiline = artistBio.textContent.includes('\n');
@@ -408,7 +477,7 @@ tabs.forEach((tab, index) => {
 motion.addEventListener?.('change', event => {
   syncTempo();
   if (!event.matches) return;
-  finishTyping();
+  finishScramble();
   for (const animation of deckAnimations) animation.cancel();
   imageReveal?.cancel();
 });
