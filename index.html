@@ -94,6 +94,13 @@
 <span class="mixer-label">FX OUTPUT</span>
 <label class="mixer-switch"><input id="deck-fx" type="checkbox" checked> SOUND</label>
 <div class="meter-bank" aria-hidden="true"><div class="meter-scale"><span>0</span><span>−12</span><span>−24</span><span>−48</span></div><div class="meter-channel"><div class="meter-fill"></div></div><div class="meter-channel"><div class="meter-fill"></div></div></div>
+<div class="tempo">
+<label for="tempo-fader">TEMPO <span id="tempo-value" aria-hidden="true">0%</span></label>
+<div class="tempo-slot">
+<input id="tempo-fader" type="range" min="-50" max="50" step="1" value="0" aria-orientation="vertical" aria-valuetext="0%" autocomplete="off">
+</div>
+<button id="tempo-reset" type="button">TEMPO RESET</button>
+</div>
 </div>
 </div>
 <div id="artist-tabs" class="artist-tabs" role="tablist" aria-label="アーティストのシンボル"></div>

@@ -1,5 +1,5 @@
 import { artists, events, news, gallery, links } from './content.js';
-import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall, getCallBuffer, readCallSignal } from './audio.js';
+import { getSettings, updateSettings, preloadCalls, unlockAudio, playCall, getCallBuffer, readCallSignal, setCallRate } from './audio.js';
 
 const find = selector => document.querySelector(selector);
 const menuButton = find('.menu-toggle');
@@ -121,6 +121,50 @@ const artistLabel = find('#artist-label');
 const artistBio = find('#artist-bio');
 const jog = find('.deck-jog');
 const jogRotor = find('.deck-jog-rotor');
+const jogTicks = find('.deck-jog-ticks');
+const tempoFader = find('#tempo-fader');
+const tempoValue = find('#tempo-value');
+let jogRate = 1;
+let jogRateFrame;
+
+function syncTempo() {
+  const percent = tempoFader.valueAsNumber;
+  const value = (percent > 0 ? '+' : '') + percent + '%';
+  tempoValue.textContent = value;
+  tempoFader.setAttribute('aria-valuetext', value);
+  const rate = 1 + percent / 100;
+  setCallRate(rate);
+  cancelAnimationFrame(jogRateFrame);
+  const startRate = jogRate;
+  const start = performance.now();
+  const idle = jogTicks.getAnimations().find(animation => animation.animationName === 'deck-jog-idle');
+  if (!idle) {
+    jogRate = rate;
+    return;
+  }
+  function ramp(now) {
+    const fraction = Math.min(1, Math.max(0, (now - start) / 160));
+    jogRate = startRate + (rate - startRate) * fraction;
+    idle.updatePlaybackRate(jogRate);
+    if (fraction < 1) jogRateFrame = requestAnimationFrame(ramp);
+  }
+  jogRateFrame = requestAnimationFrame(ramp);
+}
+
+tempoFader.value = 0;
+tempoFader.addEventListener('input', syncTempo);
+tempoFader.addEventListener('keydown', event => {
+  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+  event.preventDefault();
+  if (event.key === 'ArrowUp') tempoFader.stepDown();
+  else tempoFader.stepUp();
+  syncTempo();
+});
+find('#tempo-reset').addEventListener('click', () => {
+  tempoFader.value = 0;
+  syncTempo();
+});
+
 const artistDisc = find('#artist-disc');
 const audioStatus = find('#artist-audio-status');
 const artistArt = find('#artist-art');
@@ -219,6 +263,52 @@ const tabs = artists.map(artist => {
 let selected = -1;
 let deckAnimations = [];
 let imageReveal;
+let typingFrame;
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
+
+function finishTyping() {
+  cancelAnimationFrame(typingFrame);
+  for (const title of [artistLabel, artistName]) {
+    title.textContent = title.textContent;
+  }
+}
+
+function typeArtist(symbol, name) {
+  finishTyping();
+  artistLabel.textContent = symbol;
+  artistName.textContent = name;
+  artistName.setAttribute('aria-label', name);
+  if (motion.matches) return;
+
+  const letters = [[artistLabel, symbol], [artistName, name]].flatMap(([title, text]) => {
+    const characters = segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
+    const spans = characters.map(character => {
+      const span = document.createElement('span');
+      span.className = 'typing-letter';
+      span.textContent = character;
+      return span;
+    });
+    title.replaceChildren(...spans);
+    return spans;
+  });
+
+  let visible = 0;
+  const start = performance.now();
+  function reveal(now) {
+    const elapsed = now - start;
+    const target = Math.min(letters.length, 1 + Math.floor(elapsed * letters.length / 760));
+    while (visible < target) {
+      letters[visible - 1]?.classList.remove('typing-cursor');
+      const letter = letters[visible++];
+      letter.style.setProperty('--cursor-phase', -elapsed + 'ms');
+      letter.classList.add('typed', 'typing-cursor');
+    }
+    if (elapsed >= 760) letters.at(-1).classList.add('typing-done');
+    if (elapsed < 930) typingFrame = requestAnimationFrame(reveal);
+    else finishTyping();
+  }
+  typingFrame = requestAnimationFrame(reveal);
+}
 
 function animateSelection(angle) {
   const easing = 'cubic-bezier(.19,1,.22,1)';
@@ -226,8 +316,6 @@ function animateSelection(angle) {
   jogRotor.style.transform = from;
   deckAnimations = [
     jogRotor.animate([{ transform: from }, { transform: `rotate(${angle + 2 * Math.PI}rad)` }], { duration: 560, easing }),
-    artistName.animate([{ opacity: .1, transform: 'translateY(19px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 490, easing }),
-    artistLabel.animate([{ opacity: .15, clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], { duration: 440, easing }),
     artistBio.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 105, duration: 435, easing: 'ease-out', fill: 'backwards' }),
   ];
 }
@@ -279,10 +367,9 @@ function selectArtist(index, animate = true) {
       artistArt.hidden = true;
     });
   }
-  artistLabel.textContent = artist.symbol;
   artistDisc.setAttribute('aria-label', artist.symbol + 'の鳴き声を再生');
   signalTime.textContent = '00:00';
-  artistName.textContent = 'DJ - ' + artist.name;
+  typeArtist(artist.symbol, 'DJ - ' + artist.name);
   const availability = artist.sound ? '' : '鳴き声音源は準備中';
   artistBio.textContent = [artist.bio, availability].filter(Boolean).join(' · ');
   const multiline = artistBio.textContent.includes('\n');
@@ -311,7 +398,9 @@ tabs.forEach((tab, index) => {
   });
 });
 motion.addEventListener?.('change', event => {
+  syncTempo();
   if (!event.matches) return;
+  finishTyping();
   for (const animation of deckAnimations) animation.cancel();
   imageReveal?.cancel();
 });

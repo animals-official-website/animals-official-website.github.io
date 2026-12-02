@@ -15,12 +15,42 @@ let decoder;
 let volume;
 let meters;
 let startedAt;
-let playbackDuration;
+let sourceOffset;
+let rateFrom;
+let playbackRate = 1;
+const rateRamp = .025;
+
 let active;
 let mediaFallback;
 let playRequest = 0;
 const decoded = new Map();
 const pending = new Map();
+
+function sourceRateAt(elapsed) {
+  return rateFrom + (playbackRate - rateFrom) * Math.min(1, elapsed / rateRamp);
+}
+
+function sourcePositionAt(elapsed) {
+  const rampTime = Math.min(rateRamp, elapsed);
+  return sourceOffset + rampTime * (rateFrom + sourceRateAt(rampTime)) / 2
+    + (elapsed - rampTime) * playbackRate;
+}
+
+export function setCallRate(rate) {
+  if (rate === playbackRate) return;
+  if (active) {
+    const now = context.currentTime;
+    const elapsed = now - startedAt;
+    sourceOffset = sourcePositionAt(elapsed);
+    rateFrom = sourceRateAt(elapsed);
+    startedAt = now;
+    active.playbackRate.cancelScheduledValues(now);
+    active.playbackRate.setValueAtTime(rateFrom, now);
+    active.playbackRate.linearRampToValueAtTime(rate, now + rateRamp);
+  }
+  playbackRate = rate;
+  if (mediaFallback) mediaFallback.playbackRate = rate;
+}
 
 function stopCall() {
   mediaFallback?.pause();
@@ -140,6 +170,9 @@ export function playCall(path, onPlaying, onError, peakGain = 1) {
       mediaFallback ??= new Audio();
       mediaFallback.volume = peakGain;
       if (mediaFallback.src !== url) mediaFallback.src = url;
+      mediaFallback.preservesPitch = false;
+      if ('webkitPreservesPitch' in mediaFallback) mediaFallback.webkitPreservesPitch = false;
+      mediaFallback.playbackRate = playbackRate;
       mediaFallback.currentTime = 0;
       await mediaFallback.play();
       if (stillRequested()) onPlaying?.();
@@ -159,7 +192,9 @@ export function playCall(path, onPlaying, onError, peakGain = 1) {
       if (active === source) active = undefined;
     };
     startedAt = context.currentTime;
-    playbackDuration = buffer.duration;
+    sourceOffset = 0;
+    rateFrom = playbackRate;
+    source.playbackRate.value = playbackRate;
     source.start();
     active = source;
     onPlaying?.();
@@ -207,5 +242,5 @@ export function readCallSignal(samples, levels) {
     const db = 20 * Math.log10(peak);
     levels[channel] = Math.max(0, Math.min(1, (db + 48) / 48));
   }
-  return Math.min(1, (context.currentTime - startedAt) / playbackDuration);
+  return Math.min(1, sourcePositionAt(context.currentTime - startedAt) / active.buffer.duration);
 }
