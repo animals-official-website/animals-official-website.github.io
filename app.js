@@ -124,6 +124,14 @@ const jogRotor = find('.deck-jog-rotor');
 const jogTicks = find('.deck-jog-ticks');
 const tempoFader = find('#tempo-fader');
 const tempoValue = find('#tempo-value');
+const horizontalTempo = matchMedia('(max-width: 580px)');
+
+function syncTempoOrientation() {
+  tempoFader.setAttribute('aria-orientation', horizontalTempo.matches ? 'horizontal' : 'vertical');
+}
+
+syncTempoOrientation();
+horizontalTempo.addEventListener?.('change', syncTempoOrientation);
 let jogRate = 1;
 let jogRateFrame;
 
@@ -154,7 +162,7 @@ function syncTempo() {
 tempoFader.value = 0;
 tempoFader.addEventListener('input', syncTempo);
 tempoFader.addEventListener('keydown', event => {
-  if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+  if (horizontalTempo.matches || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
   event.preventDefault();
   if (event.key === 'ArrowUp') tempoFader.stepDown();
   else tempoFader.stepUp();

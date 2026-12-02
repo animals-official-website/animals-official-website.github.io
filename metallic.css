@@ -504,3 +504,19 @@ body { isolation: isolate; background: #090b0e; }
 }
 #tempo-reset:active { transform: translateY(1px); box-shadow: none; }
 #tempo-fader:focus-visible, #tempo-reset:focus-visible { outline: 2px solid var(--cue); }
+
+/* Offset only the new controls; the existing mixer rows keep their tracks. */
+.tempo { margin-top: 16px; }
+@media (max-width: 580px) {
+  .tempo { margin-top: 24px; }
+  .tempo-slot {
+    width: min(100%, 220px); height: 56px;
+    background:
+      linear-gradient(var(--cue) 0 20%, transparent 20% 80%, var(--cue) 80%) center / 1px 100% no-repeat,
+      repeating-linear-gradient(to right, #666a70 0 1px, transparent 1px 10%) center / calc(100% - 22px) 100% no-repeat;
+  }
+  #tempo-fader {
+    inset: 0; width: 100%; height: 100%;
+    transform: none; cursor: ew-resize;
+  }
+}

@@ -105,7 +105,7 @@ export function preloadCalls(paths, onDecoded) {
   else window.addEventListener('load', next, { once: true });
 }
 
-export function unlockAudio() {
+function resumeAudio() {
   try {
     // On platforms with Audio Session support, this explicit audition is media playback.
     if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
@@ -115,25 +115,30 @@ export function unlockAudio() {
     // Audio Session is optional and should not prevent playback.
   }
 
+  if (!context) {
+    const AudioEngine = window.AudioContext || window.webkitAudioContext;
+    if (!AudioEngine) return;
+    const engine = new AudioEngine();
+    volume = engine.createGain();
+    volume.connect(engine.destination);
+    const split = engine.createChannelSplitter(2);
+    volume.connect(split);
+    meters = [0, 1].map(channel => {
+      const analyser = engine.createAnalyser();
+      analyser.fftSize = 256;
+      split.connect(analyser, channel);
+      return analyser;
+    });
+    context = engine;
+  }
+  // Called directly in a user gesture, before awaiting any asset reads.
+  if (context.state !== 'running') return context.resume();
+  return Promise.resolve();
+}
+
+export function unlockAudio() {
   try {
-    if (!context) {
-      const AudioEngine = window.AudioContext || window.webkitAudioContext;
-      if (!AudioEngine) return;
-      context = new AudioEngine();
-      volume = context.createGain();
-      volume.connect(context.destination);
-      const split = context.createChannelSplitter(2);
-      volume.connect(split);
-      meters = [0, 1].map(channel => {
-        const analyser = context.createAnalyser();
-        analyser.fftSize = 256;
-        split.connect(analyser, channel);
-        return analyser;
-      });
-    }
-    // Called directly in a user gesture, before awaiting any asset reads.
-    if (context.state !== 'running') return context.resume();
-    return Promise.resolve();
+    return resumeAudio();
   } catch (error) {
     return Promise.reject(error);
   }
@@ -158,7 +163,6 @@ export function playCall(path, onPlaying, onError, peakGain = 1) {
   if (!settings.enabled || !path) return false;
 
   const url = new URL(path, document.baseURI).href;
-  const resumed = unlockAudio();
 
   function stillRequested() {
     return request === playRequest && settings.enabled;
@@ -170,8 +174,8 @@ export function playCall(path, onPlaying, onError, peakGain = 1) {
       mediaFallback ??= new Audio();
       mediaFallback.volume = peakGain;
       if (mediaFallback.src !== url) mediaFallback.src = url;
-      mediaFallback.preservesPitch = false;
-      if ('webkitPreservesPitch' in mediaFallback) mediaFallback.webkitPreservesPitch = false;
+      if ('preservesPitch' in mediaFallback) mediaFallback.preservesPitch = false;
+      else if ('webkitPreservesPitch' in mediaFallback) mediaFallback.webkitPreservesPitch = false;
       mediaFallback.playbackRate = playbackRate;
       mediaFallback.currentTime = 0;
       await mediaFallback.play();
@@ -184,40 +188,64 @@ export function playCall(path, onPlaying, onError, peakGain = 1) {
   function start(buffer) {
     if (!stillRequested()) return;
     const source = context.createBufferSource();
-    source.buffer = buffer;
-    volume.gain.value = peakGain;
-    source.connect(volume);
-    source.onended = () => {
+    try {
+      source.buffer = buffer;
+      volume.gain.value = peakGain;
+      source.connect(volume);
+      source.onended = () => {
+        source.disconnect();
+        if (active === source) active = undefined;
+      };
+      startedAt = context.currentTime;
+      sourceOffset = 0;
+      rateFrom = playbackRate;
+      // The default rate already represents TEMPO 0%. Schedule only an offset.
+      if (playbackRate !== 1) source.playbackRate.setValueAtTime(playbackRate, startedAt);
+      source.start(startedAt);
+      active = source;
+    } catch (error) {
       source.disconnect();
-      if (active === source) active = undefined;
-    };
-    startedAt = context.currentTime;
-    sourceOffset = 0;
-    rateFrom = playbackRate;
-    source.playbackRate.value = playbackRate;
-    source.start();
-    active = source;
-    onPlaying?.();
+      throw error;
+    }
+  }
+
+  function fallback() {
+    if (!stillRequested()) return;
+    stopCall();
+    void playViaMedia();
+  }
+
+  function confirmRunning() {
+    if (context.state !== 'running') throw new Error('Audio context did not resume');
   }
 
   const ready = decoded.get(url);
-  if (!resumed) {
-    void playViaMedia();
-  } else if (ready && context?.state === 'running') {
-    try {
+  let resumed;
+  try {
+    resumed = resumeAudio();
+    if (!resumed) {
+      fallback();
+    } else if (ready) {
+      // Queue the decoded source while the user gesture is still active.
       start(ready);
-    } catch {
-      stopCall();
-      void playViaMedia();
-    }
-  } else {
-    void Promise.all([resumed, ready ?? loadCall(url)])
-      .then(([, buffer]) => start(buffer))
-      .catch(() => {
+      if (context.state === 'running') onPlaying?.();
+      else void resumed.then(() => {
         if (!stillRequested()) return;
-        stopCall();
-        return playViaMedia();
-      });
+        confirmRunning();
+        onPlaying?.();
+      }).catch(fallback);
+    } else {
+      void Promise.all([resumed, loadCall(url)]).then(([, buffer]) => {
+        if (!stillRequested()) return;
+        confirmRunning();
+        start(buffer);
+        onPlaying?.();
+      }).catch(fallback);
+    }
+  } catch {
+    // Suppress a late resume error if synchronous startup already failed.
+    void resumed?.catch(() => {});
+    fallback();
   }
   return true;
 }
