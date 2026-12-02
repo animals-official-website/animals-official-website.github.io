@@ -141,7 +141,7 @@ function syncTempo() {
   tempoValue.textContent = value;
   tempoFader.setAttribute('aria-valuetext', value);
   setCallRate(1 + percent / 100);
-  const rate = Math.pow(4, percent / 50);
+  const rate = percent < 0 ? Math.pow(0.15, -percent / 50) : Math.pow(6, percent / 50);
   cancelAnimationFrame(jogRateFrame);
   const startRate = jogRate;
   const start = performance.now();
@@ -152,7 +152,7 @@ function syncTempo() {
   }
   function ramp(now) {
     const fraction = Math.min(1, Math.max(0, (now - start) / 160));
-    jogRate = startRate + (rate - startRate) * fraction;
+    jogRate = fraction === 1 ? rate : startRate + (rate - startRate) * fraction;
     idle.updatePlaybackRate(jogRate);
     if (fraction < 1) jogRateFrame = requestAnimationFrame(ramp);
   }
@@ -180,6 +180,7 @@ let artRequest = 0;
 const artistStageLabel = find('#artist-stage-label');
 const signal = find('#signal-wave');
 const waveform = find('#live-wave');
+const waveHead = find('#wave-head');
 const signalTime = find('#signal-time');
 const meterChannels = [...document.querySelectorAll('.meter-channel')];
 const samples = new Float32Array(256);
@@ -198,7 +199,11 @@ function renderPosition(progress, showHead) {
   const time = '00:' + String(seconds).padStart(2, '0');
   if (signalTime.textContent !== time) signalTime.textContent = time;
   const percent = progress * 100;
-  signal.style.setProperty('--position', percent + '%');
+  if (showHead) {
+    // Leave one SVG user unit inside the right edge at the end of the track.
+    waveHead.setAttribute('x', percent + '%');
+    waveHead.setAttribute('transform', progress === 1 ? 'translate(-1 0)' : '');
+  }
   signal.classList.toggle('show-head', showHead);
   const value = String(Math.round(percent));
   if (signal.getAttribute('aria-valuenow') !== value) signal.setAttribute('aria-valuenow', value);
@@ -288,8 +293,7 @@ function drawWaveform() {
   }));
 }
 
-function updateMeter() {
-  const progress = readCallSignal(samples, levels);
+function renderMeter(progress) {
   const preview = dragPosition ?? seekPosition;
   renderPosition(preview ?? progress ?? 0, preview !== null || progress !== null);
   for (const [index, meter] of meterChannels.entries()) {
@@ -300,14 +304,21 @@ function updateMeter() {
   if (progress !== null) jog.style.setProperty('--play-position', progress * 100);
   jog.style.setProperty('--signal-energy', progress === null ? 0 : Math.max(levels[0], levels[1]));
   panel.classList.toggle('on-air', progress !== null);
+}
+
+function updateMeter() {
+  const progress = readCallSignal(samples, levels);
+  renderMeter(progress);
   meterFrame = progress === null ? undefined : requestAnimationFrame(updateMeter);
 }
 
 function audition(index, position = null) {
   if (position === null) {
     seekPosition = dragPosition = seekPointer = null;
-    renderPosition(0, false);
   }
+  cancelAnimationFrame(meterFrame);
+  meterFrame = undefined;
+  renderMeter(null);
   audioStatus.textContent = '';
   const artist = artists[index];
   const requested = playCall(artist?.sound, () => {
@@ -339,11 +350,14 @@ let selected = -1;
 let deckAnimations = [];
 let imageReveal;
 let scrambleTimer;
+let scrambleEnd;
+const scrambleDuration = 330;
 const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
 const scrambleGlyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&!?+*';
 
 function finishScramble() {
   clearInterval(scrambleTimer);
+  clearTimeout(scrambleEnd);
   for (const title of [artistLabel, artistName]) {
     if (title.firstElementChild) title.textContent = title.textContent;
   }
@@ -370,7 +384,7 @@ function scrambleArtist(symbol, name) {
 
   const start = performance.now();
   function update() {
-    const progress = (performance.now() - start) / 400;
+    const progress = (performance.now() - start) / scrambleDuration;
     if (progress >= 1) {
       finishScramble();
       return;
@@ -385,6 +399,7 @@ function scrambleArtist(symbol, name) {
   }
   update();
   scrambleTimer = setInterval(update, 25);
+  scrambleEnd = setTimeout(finishScramble, scrambleDuration);
 }
 
 function animateSelection(angle) {

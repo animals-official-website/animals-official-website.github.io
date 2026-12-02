@@ -109,8 +109,9 @@ body { background: radial-gradient(ellipse at 50% 0, #292a2b, #101112 60rem); }
 .wave-low { stroke: #df8468; }
 .wave-mid { stroke: #8ebe9d; }
 .wave-high { stroke: #86bce1; }
-#signal-wave i { position: absolute; inset: 0 auto 0 min(var(--position,0%), calc(100% - 1px)); width: 1px; background: #e9e9e6; opacity: 0; }
-#signal-wave.show-head i { opacity: .94; }
+.wave-head-overlay { position: absolute; inset: 0; pointer-events: none; visibility: hidden; }
+#wave-head { fill: #e9e9e6; opacity: .94; shape-rendering: crispEdges; }
+#signal-wave.show-head .wave-head-overlay { visibility: visible; }
 #signal-wave { touch-action: pan-y pinch-zoom; }
 #signal-wave.decoded { cursor: ew-resize; }
 #signal-wave:focus-visible { outline: 2px solid var(--cue); outline-offset: -2px; }
@@ -237,7 +238,7 @@ body { background: radial-gradient(ellipse at 50% 0, #292a2b, #101112 60rem); }
     conic-gradient(from 1deg, currentColor 0deg 1deg, transparent 1deg 40deg, #fff 40deg 42deg, transparent 42deg 106deg, #b9bdc8 106deg 107deg, transparent 107deg 252deg, #b9bdc8 252deg 253deg, transparent 253deg),
     repeating-conic-gradient(from 1deg,#c6c7cb38 0deg .35deg, transparent .35deg 4deg);
   mask-image: radial-gradient(circle closest-side, transparent 87%, black 88% 94%, transparent 95%);
-  animation: deck-jog-idle 34s linear infinite;
+  animation: deck-jog-idle 8s linear infinite;
 }
 @keyframes deck-jog-idle { to { transform: rotate(1turn); } }
 .deck-jog-led { overflow: visible; transform: rotate(-90deg); pointer-events: none; }
