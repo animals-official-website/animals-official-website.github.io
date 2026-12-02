@@ -5,6 +5,7 @@ const context = canvas.getContext('2d');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const brand = document.querySelector('.master-brand');
 const logo = brand.querySelector('.stage-logo img');
+const headline = brand.querySelector('#headline');
 const openingDuration = 3000;
 const traceStart = .28;
 const traceDuration = 1.40;
@@ -103,6 +104,46 @@ const particles = Array.from({ length: 12 }, (_, index) => ({
   phase: between(0, Math.PI * 2), color: fixtures[index % fixtures.length].color,
 }));
 
+function igniteHeadline() {
+  const copy = headline.textContent;
+  const lettering = document.createElement('span');
+  lettering.setAttribute('aria-hidden', 'true');
+  const bulbs = [];
+  for (const character of copy) {
+    if (character === ' ') {
+      lettering.append(character);
+      continue;
+    }
+    const bulb = document.createElement('span');
+    bulb.className = 'neon-letter';
+    bulb.textContent = character;
+    lettering.append(bulb);
+    bulbs.push(bulb);
+  }
+
+  // Shuffle the timing assignments while keeping the text in reading order.
+  for (let i = bulbs.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [bulbs[i], bulbs[j]] = [bulbs[j], bulbs[i]];
+  }
+  bulbs.forEach((bulb, i) => {
+    const delay = i / (bulbs.length - 1) * 820 + between(0, 12);
+    bulb.style.setProperty('--neon-delay', delay + 'ms');
+    bulb.style.setProperty('--neon-duration', between(105, 145) + 'ms');
+  });
+  headline.setAttribute('aria-label', copy);
+  headline.replaceChildren(lettering);
+  headline.classList.add('neon-igniting');
+  headline.removeAttribute('data-neon-waiting');
+  headline.addEventListener('animationend', event => {
+    if (event.target === headline && event.animationName === 'headline-neon-settle') {
+      headline.classList.remove('neon-igniting');
+    }
+  });
+}
+
+if (!context) headline.removeAttribute('data-neon-waiting');
+
 if (context) {
   let width, height, scaleX, scaleY, extent, frame;
   let previous = -Infinity;
@@ -179,9 +220,10 @@ if (context) {
     openingFinished = true;
     if (brand.hasAttribute('data-opening')) brand.dataset.openingComplete = '';
     brand.removeAttribute('data-opening');
+    headline.removeAttribute('data-neon-waiting');
     logoTrace?.overlay.remove();
     logoTrace = undefined;
-    for (const name of ['--logo-white', '--logo-peak', '--copy-reveal']) {
+    for (const name of ['--logo-white', '--logo-peak']) {
       brand.style.removeProperty(name);
     }
   }
@@ -222,7 +264,7 @@ if (context) {
     const release = ease((elapsed - 2.54) / .46);
     brand.style.setProperty('--logo-white', white);
     brand.style.setProperty('--logo-peak', glow);
-    brand.style.setProperty('--copy-reveal', ease((elapsed - 2.62) / .36));
+    if (white === 1 && headline.hasAttribute('data-neon-waiting')) igniteHeadline();
 
     draw(seconds, false, release);
 
@@ -309,6 +351,7 @@ if (context) {
         const elapsed = now - openingStart;
         if (elapsed < openingDuration) drawOpening(elapsed / 1000, now / 1000);
         else {
+          if (headline.hasAttribute('data-neon-waiting')) igniteHeadline();
           finishOpening();
           draw(now / 1000);
         }
@@ -324,6 +367,7 @@ if (context) {
     if (!booted) return;
     cancelAnimationFrame(frame);
     if (motion.matches || document.hidden) {
+      headline.classList.remove('neon-igniting');
       finishOpening();
       draw(0, true);
     } else {
