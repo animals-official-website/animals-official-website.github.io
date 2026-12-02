@@ -84,6 +84,8 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     build = PagesBuild(output)
     build.emit(PurePosixPath("index.html"))
+    font_license = Path("assets/fonts/orbitron-OFL.txt")
+    (output / font_license).write_bytes((ROOT / font_license).read_bytes())
     (output / ".nojekyll").touch()
     print(f"Built {len(build.built) - 1} hashed resources in {output}")
 

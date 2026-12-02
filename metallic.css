@@ -1,3 +1,11 @@
+@font-face {
+  font-family: Orbitron;
+  src: url("assets/fonts/orbitron-latin-700.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: optional;
+}
+
 :root {
   --bg: #101112;
   --line: #3d4043;
@@ -304,7 +312,7 @@ body { isolation: isolate; background: #090b0e; }
   padding: clamp(18px,3vw,44px);
   background: radial-gradient(ellipse at center,#0b0e14eb 0%,#0b0e14ad 38%,transparent 74%);
 }
-.master-brand { display: grid; justify-items: center; text-align: center; padding-block: 18px; }
+.master-brand { display: grid; container-type: inline-size; justify-items: center; text-align: center; padding-block: 18px; }
 .master-brand .stage-logo {
   position: relative; width: min(92%, 840px); min-height: 44px;
   animation: master-logo .85s ease-out both;
@@ -329,8 +337,10 @@ body { isolation: isolate; background: #090b0e; }
   animation: master-backward 6.6s ease-in-out .6s infinite;
 }
 .master-brand h1 {
-  margin: 0; font: 800 clamp(11px, 1.7vw, 22px)/1.6 var(--print);
-  letter-spacing: .18em; color: #e3e9f0; text-wrap: balance;
+  margin: 0; font: 700 clamp(9px, 1.7vw, 22px)/1.6 Orbitron, var(--print);
+  font-size: min(clamp(11px, 1.7vw, 22px), 3.8cqi);
+  letter-spacing: .08em; color: #e3e9f0; white-space: nowrap;
+  text-shadow: 0 0 7px #ffffff42;
 }
 @keyframes master-logo { from { opacity: .44; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes master-glow {
@@ -357,7 +367,6 @@ body { isolation: isolate; background: #090b0e; }
   .hero { margin-inline: max(10px,env(safe-area-inset-left)); }
   .master-display { min-height: clamp(245px, 51svh, 420px); }
   .master-brand .stage-logo { width: 100%; }
-  .master-brand h1 { letter-spacing: .10em; }
 }
 @media (prefers-reduced-motion: reduce) {
   .master-brand .stage-logo::before, .master-brand .stage-logo::after { display: none; }
