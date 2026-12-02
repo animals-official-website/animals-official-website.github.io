@@ -48,6 +48,7 @@ DJ.Jerryが生み出す音楽という名のアトラクション。
 
 安全バーはございません。
 心の準備をお済ませのうえ、予測不能な音楽の旅を最後まで存分にお楽しみあれ。
+
 ※ なお、日常への帰還は保証いたしかねます。` },
   { id: 'hippo', image: 'assets/artists/hippo.webp', sound: 'assets/sounds/カバ鳴き声.wav', symbol: 'HIPPO', name: 'ゆーC', color: '#84df7a', bio: `建設会社を営む傍ら、気の向くままにDJ配信を始める、自称「再生ボタン係」
 
